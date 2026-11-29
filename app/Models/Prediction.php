@@ -117,6 +117,21 @@ class Prediction extends Model
         return $this->xg_home !== null || ! empty($this->home_form) || ! empty($this->away_form);
     }
 
+    /**
+     * Days after kickoff that an unsettled fixture page is still worth
+     * advertising. Past that it is a frozen preview of a finished match with
+     * no result on it: the page stays live, but the sitemap stops listing it.
+     */
+    public const STALE_AFTER_DAYS = 3;
+
+    /** Fixtures that kick off on this local (display-timezone) calendar day, "Y-m-d". */
+    public function scopeOnLocalDay(Builder $query, string $date): Builder
+    {
+        $start = \Illuminate\Support\Carbon::createFromFormat('Y-m-d', $date, static::displayTimezone())->startOfDay();
+
+        return $query->whereBetween('kickoff', [$start->copy()->utc(), $start->copy()->endOfDay()->utc()]);
+    }
+
     public function scopeOpen(Builder $query): Builder
     {
         return $query->whereNull('settled_at');

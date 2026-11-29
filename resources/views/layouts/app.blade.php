@@ -159,6 +159,7 @@
                 <a href="{{ route('analysis') }}">Analysis</a>
                 <a href="{{ route('combos') }}">Combos</a>
                 <a href="{{ route('results') }}">Results</a>
+                <a href="{{ route('analysis.archive') }}">Archive</a>
                 <a href="{{ route('about') }}">About</a>
             </nav>
             <nav class="footer__col" aria-label="Company">

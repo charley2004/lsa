@@ -45,10 +45,36 @@ class SeoController extends Controller
         $fixtures = ! Prediction::slugsEnabled() ? collect() : Prediction::query()
             ->whereNotNull('slug')
             ->withAnalysisData()
-            ->selectRaw('slug, MAX(updated_at) AS lastmod, MAX(settled_at) AS settled')
+            ->selectRaw('slug, MAX(updated_at) AS lastmod, MAX(settled_at) AS settled, MAX(kickoff) AS kickoff')
             ->groupBy('slug')
             ->orderByDesc('lastmod')
             ->get();
+
+        // A fixture that kicked off days ago and never got a result is a frozen
+        // preview of a finished match: it stays live, but isn't advertised.
+        $staleBefore = now()->subDays(Prediction::STALE_AFTER_DAYS);
+        $fixtures = $fixtures->reject(fn ($f) => ! $f->settled && $f->kickoff
+            && \Illuminate\Support\Carbon::parse($f->kickoff, 'UTC')->lt($staleBefore));
+
+        // Day hubs: the lasting pages that link every fixture. One per local
+        // match day that has at least one listed fixture.
+        $days = $fixtures->filter(fn ($f) => $f->kickoff)
+            ->groupBy(fn ($f) => \Illuminate\Support\Carbon::parse($f->kickoff, 'UTC')
+                ->setTimezone(Prediction::displayTimezone())->format('Y-m-d'))
+            ->map(fn ($group) => $group->max('lastmod'))
+            ->sortKeysDesc();
+
+        if ($days->isNotEmpty()) {
+            $urls[] = ['route' => 'analysis.archive', 'priority' => '0.6', 'changefreq' => 'daily', 'lastmod' => $days->max()];
+        }
+        foreach ($days as $date => $lastmod) {
+            $urls[] = [
+                'loc' => route('analysis.day', $date),
+                'priority' => '0.6',
+                'changefreq' => 'daily',
+                'lastmod' => $lastmod,
+            ];
+        }
 
         foreach ($fixtures as $f) {
             $urls[] = [

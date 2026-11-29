@@ -189,4 +189,87 @@ class FixturePageTest extends TestCase
             ->assertSee('66.7%')
             ->assertSee('Calibration: did our probabilities hold up?');
     }
+
+    public function test_day_hub_lists_every_fixture_with_results_and_links_neighbours(): void
+    {
+        $this->fixture([
+            'kickoff' => Carbon::parse('2020-11-21 15:00:00'),
+            'settled_at' => now(), 'home_goals' => 3, 'away_goals' => 1, 'hit' => true,
+        ]);
+        $this->fixture(['home' => 'Arsenal', 'away' => 'Chelsea', 'kickoff' => Carbon::parse('2020-11-21 18:00:00')]);
+        $this->fixture(['home' => 'Leeds', 'away' => 'Wolves', 'kickoff' => Carbon::parse('2020-11-28 15:00:00')]);
+
+        $this->get('/analysis/day/2020-11-21')
+            ->assertOk()
+            ->assertSee('<meta name="robots" content="index, follow">', false)
+            ->assertSee('Football analysis for Saturday 21 November 2020')
+            ->assertSee(route('analysis.show', 'man-city-vs-fulham-2020-11-21'), false)
+            ->assertSee(route('analysis.show', 'arsenal-vs-chelsea-2020-11-21'), false)
+            ->assertSee('FT 3–1')
+            ->assertSee(route('analysis.day', '2020-11-28'), false)
+            ->assertDontSee('leeds-vs-wolves', false);
+    }
+
+    public function test_day_hub_404s_for_empty_or_invalid_days(): void
+    {
+        $this->fixture();
+
+        $this->get('/analysis/day/2030-11-22')->assertNotFound();
+        $this->get('/analysis/day/2030-02-31')->assertNotFound();
+    }
+
+    public function test_archive_links_day_hubs_and_fixture_page_links_its_day(): void
+    {
+        $this->fixture();
+
+        $this->get('/analysis/archive')
+            ->assertOk()
+            ->assertSee('November 2030')
+            ->assertSee(route('analysis.day', '2030-11-21'), false);
+
+        $this->get('/analysis/man-city-vs-fulham-2030-11-21')
+            ->assertSee('<a href="' . route('analysis.day', '2030-11-21') . '">21 Nov 2030</a>', false);
+
+        // Every page's footer links the archive.
+        $this->get('/about')->assertSee(route('analysis.archive'), false);
+    }
+
+    public function test_settled_page_is_titled_as_a_result_and_says_how_the_read_did(): void
+    {
+        $this->fixture([
+            'kickoff' => Carbon::parse('2020-11-21 15:00:00'),
+            'settled_at' => now(), 'home_goals' => 3, 'away_goals' => 1, 'hit' => false,
+            'market' => 'Over 2.5 goals',
+        ]);
+
+        $this->get('/analysis/man-city-vs-fulham-2020-11-21')
+            ->assertSee('<title>Man City vs Fulham Prediction &amp; Result (21 Nov 2020) | LSA</title>', false)
+            ->assertSee('Match Analysis &amp; Result</h1>', false)
+            ->assertSee('Man City scored 3 against 2.10 projected, Fulham 1 against 0.90.')
+            ->assertSee('Our strongest read, Over 2.5 goals, did not land.');
+    }
+
+    public function test_sitemap_lists_day_hubs_and_skips_stale_unsettled_fixtures(): void
+    {
+        // Settled past fixture: listed. Past fixture never settled: not listed.
+        $this->fixture([
+            'kickoff' => Carbon::parse('2020-11-21 15:00:00'),
+            'settled_at' => now(), 'home_goals' => 3, 'away_goals' => 1, 'hit' => true,
+        ]);
+        $this->fixture(['home' => 'Leeds', 'away' => 'Wolves', 'kickoff' => Carbon::parse('2020-10-03 15:00:00')]);
+        // Kicked off yesterday, not settled yet: still listed.
+        $recent = $this->fixture(['home' => 'Arsenal', 'away' => 'Chelsea', 'kickoff' => now()->subDay()]);
+
+        $this->get('/sitemap.xml')
+            ->assertOk()
+            ->assertSee(route('analysis.archive'), false)
+            ->assertSee(route('analysis.day', '2020-11-21'), false)
+            ->assertSee(route('analysis.show', 'man-city-vs-fulham-2020-11-21'), false)
+            ->assertSee($recent->fixtureUrl(), false)
+            ->assertDontSee('leeds-vs-wolves', false)
+            ->assertDontSee(route('analysis.day', '2020-10-03'), false);
+
+        // The stale page itself still resolves for anyone holding the link.
+        $this->get('/analysis/leeds-vs-wolves-2020-10-03')->assertOk();
+    }
 }

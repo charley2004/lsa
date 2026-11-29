@@ -69,6 +69,20 @@ class FixtureNarrative
         $settled = $reads->first(fn ($p) => $p->home_goals !== null && $p->away_goals !== null);
         if ($settled) {
             $sentences[] = "Final score: {$home} {$settled->home_goals}–{$settled->away_goals} {$away}.";
+
+            if ($fixture->xg_home !== null && $fixture->xg_away !== null) {
+                $sentences[] = sprintf(
+                    '%s scored %d against %s projected, %s %d against %s.',
+                    $home, $settled->home_goals, number_format((float) $fixture->xg_home, 2),
+                    $away, $settled->away_goals, number_format((float) $fixture->xg_away, 2)
+                );
+            }
+
+            if ($top && $top->hit !== null) {
+                $sentences[] = $top->hit
+                    ? "Our strongest read, {$top->market}, landed."
+                    : "Our strongest read, {$top->market}, did not land.";
+            }
         }
 
         return $sentences;

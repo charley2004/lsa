@@ -13,6 +13,12 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/about', [StaticController::class, 'about'])->name('about');
 Route::get('/analysis', [AnalysisController::class, 'index'])->name('analysis');
+// Lasting hub pages that link every fixture page. Registered before the slug
+// route, which would otherwise swallow "archive".
+Route::get('/analysis/archive', [AnalysisController::class, 'archive'])->name('analysis.archive');
+Route::get('/analysis/day/{date}', [AnalysisController::class, 'day'])
+    ->where('date', '\d{4}-\d{2}-\d{2}')
+    ->name('analysis.day');
 // One permanent page per fixture, e.g. /analysis/man-city-vs-fulham-2026-11-21.
 Route::get('/analysis/{slug}', [AnalysisController::class, 'show'])
     ->where('slug', '[a-z0-9-]+')

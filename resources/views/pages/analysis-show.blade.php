@@ -19,9 +19,13 @@
     $score = $reads->first(fn ($p) => $p->home_goals !== null && $p->away_goals !== null);
     $published = $reads->min('logged_at') ?? $reads->min('created_at');
     $modified = $reads->max('updated_at');
+    // Day hub this fixture belongs to: its lasting link back into the archive.
+    $dayDate = $fixture->localKickoff()?->format('Y-m-d');
+    $dayUrl = $dayDate ? route('analysis.day', $dayDate) : null;
+    $dayLabel = $fixture->localKickoff()?->format('j M Y');
 @endphp
 
-@section('title', "{$home} vs {$away} Prediction & Analysis" . ($dateLong ? " ({$dateLong})" : '') . ' | LSA')
+@section('title', "{$home} vs {$away} Prediction & " . ($score ? 'Result' : 'Analysis') . ($dateLong ? " ({$dateLong})" : '') . ' | LSA')
 @section('description', $metaDescription)
 @section('og_type', 'article')
 @if (! $indexable)
@@ -71,7 +75,8 @@
                     'itemListElement' => [
                         ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => route('home')],
                         ['@type' => 'ListItem', 'position' => 2, 'name' => 'Analysis', 'item' => route('analysis')],
-                        ['@type' => 'ListItem', 'position' => 3, 'name' => "{$home} vs {$away}", 'item' => $pageUrl],
+                        ...($dayUrl ? [['@type' => 'ListItem', 'position' => 3, 'name' => $dayLabel, 'item' => $dayUrl]] : []),
+                        ['@type' => 'ListItem', 'position' => $dayUrl ? 4 : 3, 'name' => "{$home} vs {$away}", 'item' => $pageUrl],
                     ],
                 ],
             ],
@@ -90,9 +95,12 @@
                 <nav class="crumbs" aria-label="Breadcrumb">
                     <a href="{{ route('home') }}">Home</a><span aria-hidden="true">/</span>
                     <a href="{{ route('analysis') }}">Analysis</a><span aria-hidden="true">/</span>
+                    @if ($dayUrl)
+                        <a href="{{ $dayUrl }}">{{ $dayLabel }}</a><span aria-hidden="true">/</span>
+                    @endif
                     <span aria-current="page">{{ $home }} vs {{ $away }}</span>
                 </nav>
-                <h1 class="page-head__title">{{ $home }} vs {{ $away }}: Match Analysis &amp; Preview</h1>
+                <h1 class="page-head__title">{{ $home }} vs {{ $away }}: Match Analysis &amp; {{ $score ? 'Result' : 'Preview' }}</h1>
                 <p class="page-head__lede">{{ implode(' ', $summary) }}</p>
                 <div class="page-head__meta">
                     <span class="chip">{{ $league }}</span>

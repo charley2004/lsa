@@ -22,6 +22,74 @@ class AnalysisController extends Controller
     }
 
     /**
+     * Every fixture we analysed on one local day, with its result once
+     * settled. A lasting hub page: it gives each fixture page a permanent
+     * internal link after it drops off /analysis and /results, and chains to
+     * the neighbouring days so the whole back catalogue is crawlable.
+     */
+    public function day(string $date)
+    {
+        abort_unless(Prediction::slugsEnabled(), 404);
+        $parsed = \DateTime::createFromFormat('!Y-m-d', $date);
+        abort_unless($parsed && $parsed->format('Y-m-d') === $date, 404);
+
+        $rows = Prediction::query()
+            ->whereNotNull('slug')
+            ->onLocalDay($date)
+            ->orderBy('kickoff')
+            ->orderByDesc('predicted_probability')
+            ->get();
+
+        abort_if($rows->isEmpty(), 404);
+
+        // One entry per fixture page: the top read, plus the score from
+        // whichever row carries it.
+        $fixtures = $rows->groupBy('slug')->map(fn ($reads) => (object) [
+            'top' => $reads->first(),
+            'score' => $reads->first(fn ($p) => $p->home_goals !== null && $p->away_goals !== null),
+            'indexable' => $reads->contains(fn ($p) => $p->hasAnalysisData()),
+        ])->values();
+
+        $day = \Illuminate\Support\Carbon::createFromFormat('Y-m-d', $date, Prediction::displayTimezone())->startOfDay();
+        $neighbour = fn (string $op, string $dir) => Prediction::query()
+            ->whereNotNull('slug')
+            ->where('kickoff', $op, $op === '<' ? $day->copy()->utc() : $day->copy()->endOfDay()->utc())
+            ->orderBy('kickoff', $dir)
+            ->first()?->localKickoff()?->format('Y-m-d');
+
+        return view('pages.analysis-day', [
+            'date' => $date,
+            'day' => $day,
+            'fixtures' => $fixtures,
+            'indexable' => $fixtures->contains(fn ($f) => $f->indexable),
+            'modified' => $rows->max('updated_at'),
+            'previousDay' => $neighbour('<', 'desc'),
+            'nextDay' => $neighbour('>', 'asc'),
+        ]);
+    }
+
+    /** Index of every day we have fixture pages for, newest first. */
+    public function archive()
+    {
+        abort_unless(Prediction::slugsEnabled(), 404);
+
+        $days = Prediction::query()
+            ->whereNotNull('slug')
+            ->whereNotNull('kickoff')
+            ->get(['slug', 'kickoff'])
+            ->groupBy(fn ($p) => $p->localKickoff()->format('Y-m-d'))
+            ->map(fn ($rows) => $rows->unique('slug')->count())
+            ->sortKeysDesc();
+
+        $byMonth = $days->groupBy(
+            fn ($n, $date) => \Illuminate\Support\Carbon::createFromFormat('Y-m-d', $date)->format('F Y'),
+            preserveKeys: true
+        );
+
+        return view('pages.analysis-archive', compact('days', 'byMonth'));
+    }
+
+    /**
      * One permanent page per fixture. Every market row sharing the slug is
      * shown together; the page stays live after full time and gains the
      * result, so an indexed URL never disappears.

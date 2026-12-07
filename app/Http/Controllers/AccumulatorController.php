@@ -4,14 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Models\AccumulatorBundle;
 use App\Models\BookmakerOffer;
+use Illuminate\Http\Request;
 
 class AccumulatorController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $key = (string) config('lsa.operator_key');
+        $unlocked = $key !== '' && hash_equals($key, (string) $request->header('X-Operator-Key'));
         $upcoming = AccumulatorBundle::with('legs')->upcoming()->get();
 
         return view('pages.combos', [
+            'unlocked' => $unlocked,
             // today's slips first, then tomorrow's; 2 odds before 10 odds
             'slips' => $upcoming->whereIn('type', [AccumulatorBundle::TYPE_BANKER_2, AccumulatorBundle::TYPE_ODDS_10])
                 ->filter(fn ($b) => AccumulatorBundle::meetsRule($b->type, $b->combined_odds, $b->legs->count()))

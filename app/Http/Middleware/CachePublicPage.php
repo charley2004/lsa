@@ -81,6 +81,10 @@ class CachePublicPage
         if (! config('lsa.page_cache', true) || ! $request->isMethodCacheable()) {
             return false;
         }
+        // The Operator bot's keyed request sees VIP-only slips: never store or serve it from the cache.
+        if ($request->headers->has('X-Operator-Key')) {
+            return false;
+        }
         // Query strings (utm_, filters) would multiply entries and may change output.
         if ($request->getQueryString() !== null && $request->getQueryString() !== '') {
             return false;

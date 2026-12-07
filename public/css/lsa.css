@@ -1587,3 +1587,12 @@ html.menu-open { overflow: hidden; }
     .day-divider h2 { white-space: normal; }
     .day-divider::after { display: none; }
 }
+
+/* VIP-locked combos (/combos) */
+.vip-note { margin-bottom: 24px; padding: 22px; border: 1px solid var(--line); border-radius: var(--r-xl); background: var(--bg-soft); }
+.vip-note p { margin-top: 10px; color: var(--text-2); max-width: 44rem; }
+.vip-note .h2 { margin-top: 4px; }
+.vip-note__price { font-weight: 600; color: var(--text); }
+.vip-note .btn { margin-top: 16px; }
+.slip__locked { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 0.875rem; color: var(--text-2); }
+.slip__locked .btn { margin-top: 12px; }

@@ -216,6 +216,47 @@ class BundleBuilderTest extends TestCase
             ->assertSee('3 of 3 landed');
     }
 
+    /* ------------------------------------------------ VIP lock (owner, 2026-12-07) */
+
+    public function test_upcoming_combo_legs_are_vip_only(): void
+    {
+        $legs = $this->threePicks();
+        $this->rebuild();
+
+        $this->get(route('combos'))->assertOk()
+            ->assertSee('Banker 2 Odds')
+            ->assertSee('Join VIP on Telegram')
+            ->assertSee('https://t.me/lsavipbot', false)
+            ->assertDontSee($legs[0]->home);
+    }
+
+    public function test_operator_key_unlocks_full_slips_and_skips_the_page_cache(): void
+    {
+        config(['lsa.operator_key' => 'k-test', 'lsa.page_cache' => true]);
+        $legs = $this->threePicks();
+        $this->rebuild();
+
+        $this->get(route('combos'), ['X-Operator-Key' => 'wrong'])->assertDontSee($legs[0]->home);
+        $this->get(route('combos'), ['X-Operator-Key' => 'k-test'])->assertOk()
+            ->assertSee($legs[0]->home)
+            ->assertDontSee('Join VIP on Telegram');
+        // A visitor right after the bot must still get the locked page.
+        $this->get(route('combos'))->assertDontSee($legs[0]->home);
+    }
+
+    public function test_finished_combo_stays_public(): void
+    {
+        $legs = $this->threePicks();
+        $this->rebuild();
+        Carbon::setTestNow(now()->addHours(6));
+        foreach ($legs as $p) {
+            $p->update(['settled_at' => now(), 'hit' => true, 'home_goals' => 2, 'away_goals' => 0]);
+        }
+        $this->rebuild();
+
+        $this->get(route('combos'))->assertSee($legs[0]->home)->assertDontSee('Join VIP on Telegram');
+    }
+
     /* ------------------------------------------------ legacy / invalid slips */
 
     public function test_old_invalid_slip_with_a_leg_in_play_is_replaced_by_a_valid_one(): void

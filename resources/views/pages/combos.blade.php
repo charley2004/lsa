@@ -1,10 +1,12 @@
 @extends('layouts.app')
 
 @section('title', 'Banker 2 Odds & 10 Odds Combos Today | LSA')
-@section('description', "Today's 2 odds and 10 odds combos built from LSA's confident, odds-backed picks: every leg shown, the model's chance of landing, and every past combo graded won or lost.")
+@section('description', "Today's 2 odds and 10 odds combos built from LSA's most likely, price-checked picks. Upcoming slips are for VIP members; every finished combo is graded won or lost in public.")
 
 @php
     $bundles = $slips->concat(array_filter([$weekendPicks]));
+    // Upcoming slips are VIP-only; a slip is shown in full once it is graded won or lost.
+    $isLocked = fn ($b) => ! $unlocked && $b->status === \App\Models\AccumulatorBundle::STATUS_PENDING;
     $legIcon = ['won' => '✓', 'lost' => '✕', 'void' => '–', 'pending' => ''];
 @endphp
 
@@ -43,6 +45,16 @@
                     <p>A combo only publishes when today's priced picks can reach the target odds; nothing gets force-filled. Check back after the next scan, or see every individual pick on the <a href="{{ route('analysis') }}">analysis page</a>.</p>
                 </div>
             @else
+                @if ($bundles->contains($isLocked))
+                    <div class="vip-note" data-track-section="combo-vip">
+                        <p class="kicker">VIP only</p>
+                        <h2 class="h2">Today's combos are for VIP members.</h2>
+                        <p>The model checks every match we cover and keeps only the picks it rates most likely, after checking each one against the bookmaker's price. The Banker 2 Odds and 10 Odds slips are built from those top picks and booked as codes. That work is what VIP pays for.</p>
+                        <p>Still free: every single pick on the <a href="{{ route('analysis') }}">analysis page</a>, and every finished combo below, won or lost. Combos lose too, and the record shows it.</p>
+                        <p class="vip-note__price">VIP: &#8358;20,000 a month, or a day pass for one day's slips.</p>
+                        <a class="btn btn--primary" href="{{ config('lsa.vip_url') }}" rel="noopener" target="_blank">Join VIP on Telegram</a>
+                    </div>
+                @endif
                 <div class="combo-grid">
                     @foreach ($bundles as $b)
                         @php $chance = $b->modelChance(); @endphp
@@ -68,6 +80,12 @@
                                 <p class="slip__strap">{{ $b->strapline() }}</p>
                             @endif
 
+                            @if ($isLocked($b))
+                                <div class="slip__locked">
+                                    <p><b>{{ $b->legs->count() }} {{ \Illuminate\Support\Str::plural('leg', $b->legs->count()) }} hidden.</b> The games and the booking code are in the VIP channel.</p>
+                                    <a class="btn btn--primary btn--sm" href="{{ config('lsa.vip_url') }}" rel="noopener" target="_blank">Unlock in VIP</a>
+                                </div>
+                            @else
                             <ol class="slip__legs">
                                 @foreach ($b->legs as $p)
                                     @php $state = \App\Models\AccumulatorBundle::legState($p); @endphp
@@ -87,8 +105,9 @@
                                     </li>
                                 @endforeach
                             </ol>
+                            @endif
 
-                            @if ($b->status === \App\Models\AccumulatorBundle::STATUS_PENDING && ! $b->isLive() && $stakeOffers->isNotEmpty())
+                            @if (! $isLocked($b) && $b->status === \App\Models\AccumulatorBundle::STATUS_PENDING && ! $b->isLive() && $stakeOffers->isNotEmpty())
                                 <div class="combo-panel__stake">
                                     <p class="combo-panel__stake-label">Build this combo on</p>
                                     <div class="combo-panel__stake-btns">

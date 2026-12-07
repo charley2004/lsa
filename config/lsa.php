@@ -15,6 +15,13 @@ return [
     // calendar day, so a 23:30 UTC kickoff counts as the next day in Lagos.
     'display_timezone' => env('LSA_DISPLAY_TIMEZONE', 'Africa/Lagos'),
 
+    // Upcoming combos are VIP-only (owner, 2026-12-07): visitors see the slip's odds and a
+    // link to the VIP bot, not its legs. Finished combos stay public (every result published).
+    'vip_url' => env('LSA_VIP_URL', 'https://t.me/lsavipbot'),
+    // The Operator bot books the banker from /combos: it sends this key in X-Operator-Key
+    // to get the full slips. Unset = nobody gets them. Keep it secret (same value in the Worker).
+    'operator_key' => env('LSA_OPERATOR_KEY'),
+
     'telegram_url' => env('LSA_TELEGRAM_URL', 'https://t.me/+8Khvrbv71dZkNTc0'),
     // Full-page cache for public pages (App\Http\Middleware\CachePublicPage).
     // Uses the file store so a cache hit never touches the database.

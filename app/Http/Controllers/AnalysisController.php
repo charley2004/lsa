@@ -9,7 +9,7 @@ class AnalysisController extends Controller
 {
     public function index()
     {
-        $predictions = Prediction::upcoming()->get();
+        $predictions = Prediction::upcoming()->notVipLocked()->get();
 
         // Grouped by kickoff day so a long slate renders as same-day sections
         // with day tabs, instead of one undifferentiated scroll of cards.
@@ -35,6 +35,11 @@ class AnalysisController extends Controller
             ->get();
 
         abort_if($reads->isEmpty(), 404);
+
+        // A pick in today's VIP banker: the page says so instead of showing it, until it settles.
+        if ($reads->contains(fn ($p) => $p->isVipLocked())) {
+            return view('pages.analysis-locked', ['fixture' => $reads->first()]);
+        }
 
         // The richest row carries the shared fixture data (form, xG, league).
         $fixture = $reads->sortByDesc(fn ($p) => (int) $p->hasAnalysisData())->first();

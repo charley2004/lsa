@@ -157,6 +157,30 @@ class Prediction extends Model
         return str_starts_with((string) $this->model_version, config('lsa.current_model.version_prefix', 'v2'));
     }
 
+    /**
+     * Hides picks that are legs of a pending Banker 2 Odds slip: the banker is VIP-only
+     * (owner, 2026-12-07). Settled picks always show, so the public record stays whole.
+     */
+    public function scopeNotVipLocked(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $q) => $q->whereNotNull('settled_at')
+            ->orWhereNotIn('id', self::vipLegIds()));
+    }
+
+    public function isVipLocked(): bool
+    {
+        return $this->settled_at === null && self::vipLegIds()->where('accumulator_bundle_legs.prediction_id', $this->id)->exists();
+    }
+
+    private static function vipLegIds(): \Illuminate\Database\Query\Builder
+    {
+        return \Illuminate\Support\Facades\DB::table('accumulator_bundle_legs')
+            ->join('accumulator_bundles', 'accumulator_bundles.id', '=', 'accumulator_bundle_legs.accumulator_bundle_id')
+            ->where('accumulator_bundles.type', AccumulatorBundle::TYPE_BANKER_2)
+            ->where('accumulator_bundles.status', AccumulatorBundle::STATUS_PENDING)
+            ->select('accumulator_bundle_legs.prediction_id');
+    }
+
     public function scopeUpcoming(Builder $query): Builder
     {
         return $query->open()

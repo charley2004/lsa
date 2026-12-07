@@ -30,12 +30,12 @@ class HomeController extends Controller
             'hits' => $track['hits'] ?? 0,
         ];
 
-        $previewPredictions = Prediction::upcoming()->limit(3)->get();
+        $previewPredictions = Prediction::upcoming()->notVipLocked()->limit(3)->get();
 
         // Hero console: real fixtures from the same data the Analysis page shows
         // (strongest upcoming reads that have projected goals). Falls back to the
         // most recent analysed fixtures when nothing is upcoming.
-        $console = Prediction::upcoming()->whereNotNull('xg_home')->get()
+        $console = Prediction::upcoming()->notVipLocked()->whereNotNull('xg_home')->get()
             ->sortByDesc('predicted_probability')->take(5)->sortBy('kickoff')->values();
         $consoleLabel = 'Live analysis';
         if ($console->isEmpty()) {

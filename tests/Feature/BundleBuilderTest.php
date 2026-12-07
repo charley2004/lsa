@@ -257,6 +257,26 @@ class BundleBuilderTest extends TestCase
         $this->get(route('combos'))->assertSee($legs[0]->home)->assertDontSee('Join VIP on Telegram');
     }
 
+    public function test_banker_legs_are_hidden_on_analysis_home_and_fixture_page_until_settled(): void
+    {
+        $legs = $this->threePicks();
+        $free = $this->pick(['odds' => 3.10, 'predicted_probability' => 0.4, 'kickoff' => now()->addHours(5)]);
+        $this->rebuild();
+        $this->assertNotNull($this->bundle(AccumulatorBundle::TYPE_BANKER_2));
+
+        $this->get(route('analysis'))->assertOk()->assertSee($free->home)->assertDontSee($legs[0]->home);
+        $this->get(route('home'))->assertOk()->assertDontSee($legs[0]->home);
+        $this->get($legs[0]->fixtureUrl())->assertOk()
+            ->assertSee('Join VIP on Telegram')->assertSee('noindex', false)
+            ->assertDontSee($legs[0]->market);
+
+        Carbon::setTestNow(now()->addHours(6));
+        foreach ($legs as $p) {
+            $p->update(['settled_at' => now(), 'hit' => true, 'home_goals' => 2, 'away_goals' => 0]);
+        }
+        $this->get($legs[0]->fixtureUrl())->assertOk()->assertDontSee('Join VIP on Telegram');
+    }
+
     /* ------------------------------------------------ legacy / invalid slips */
 
     public function test_old_invalid_slip_with_a_leg_in_play_is_replaced_by_a_valid_one(): void

@@ -152,7 +152,7 @@ class FixturePageTest extends TestCase
         $p = $this->fixture(['kickoff' => now()->addDay()]);
 
         $html = $this->get(route('home'))->assertOk()
-            ->assertSee('<title>LSA: Data-Driven Football Analysis &amp; Match Previews</title>', false)
+            ->assertSee('<title>Legit Source Analysis (LSA): Data-Driven Football Predictions &amp; Analysis</title>', false)
             ->assertSee('id="console-data"', false)
             ->assertSee('Premier League (England)')
             ->assertSee($p->fixtureUrl(), false)

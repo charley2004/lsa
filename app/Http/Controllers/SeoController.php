@@ -45,6 +45,7 @@ class SeoController extends Controller
         $fixtures = ! Prediction::slugsEnabled() ? collect() : Prediction::query()
             ->whereNotNull('slug')
             ->withAnalysisData()
+            ->notVipLocked() // locked fixture pages are noindex until they settle
             ->selectRaw('slug, MAX(updated_at) AS lastmod, MAX(settled_at) AS settled, MAX(kickoff) AS kickoff')
             ->groupBy('slug')
             ->orderByDesc('lastmod')

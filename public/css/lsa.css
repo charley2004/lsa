@@ -1193,8 +1193,10 @@ html.menu-open { overflow: hidden; }
    slow to load rather than an intentional animation. Fine for a handful of
    decorative cards elsewhere on the site; wrong for a data table meant to
    be trusted as the complete, accurate record the moment it's visible. */
-.js .rtable tbody tr { opacity: 0; transform: translateY(8px); transition: opacity .3s var(--ease-out), transform .3s var(--ease-out); }
-.js .is-in .rtable tbody tr { opacity: 1; transform: none; }
+/* Only hide rows inside a [data-reveal] wrapper that will get .is-in: a table without one
+   (the /combos record) used to stay invisible for good. */
+.js [data-reveal] .rtable tbody tr { opacity: 0; transform: translateY(8px); transition: opacity .3s var(--ease-out), transform .3s var(--ease-out); }
+.js [data-reveal].is-in .rtable tbody tr { opacity: 1; transform: none; }
 
 @media (min-width: 768px) {
     .rtable-wrap { border: 1px solid var(--line); border-radius: var(--r-xl); overflow: clip; background: var(--bg); }

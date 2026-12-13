@@ -17,7 +17,7 @@ class BundleBuilderTest extends TestCase
     {
         parent::setUp();
         // Pinned mid-morning so "+N hours" kickoffs stay inside today's (Lagos) window.
-        Carbon::setTestNow(Carbon::parse('2026-10-24 08:00:00'));
+        Carbon::setTestNow(Carbon::parse('2026-10-24 10:00:00')); // 11:00 Lagos: +1h legs are at 12:00, the first allowed kickoff
     }
 
     protected function tearDown(): void
@@ -66,14 +66,14 @@ class BundleBuilderTest extends TestCase
         $this->assertEqualsCanonicalizing([$a->id, $b->id, $c->id], $legs);
     }
 
-    public function test_legs_before_10_lagos_are_left_out_so_the_slip_can_be_booked_at_09_00(): void
+    public function test_legs_before_12_lagos_are_left_out_so_the_slip_can_be_booked_in_the_morning(): void
     {
         // 08:00 UTC = 09:00 Lagos. A 05:00 UTC (06:00 Lagos) J-League pick is the most likely but already started.
         Carbon::setTestNow(Carbon::parse('2026-10-24 04:00:00'));
         $early = $this->pick(['predicted_probability' => 0.95, 'odds' => 1.26, 'kickoff' => Carbon::parse('2026-10-24 05:00:00')]);
-        $nine = $this->pick(['predicted_probability' => 0.94, 'odds' => 1.26, 'kickoff' => Carbon::parse('2026-10-24 08:30:00')]); // 09:30 Lagos
+        $nine = $this->pick(['predicted_probability' => 0.94, 'odds' => 1.26, 'kickoff' => Carbon::parse('2026-10-24 10:30:00')]); // 11:30 Lagos
         $legs = [
-            $this->pick(['odds' => 1.26, 'kickoff' => Carbon::parse('2026-10-24 09:00:00')]), // 10:00 Lagos: allowed
+            $this->pick(['odds' => 1.26, 'kickoff' => Carbon::parse('2026-10-24 11:00:00')]), // 12:00 Lagos: allowed
             $this->pick(['odds' => 1.26, 'kickoff' => Carbon::parse('2026-10-24 14:00:00')]),
             $this->pick(['odds' => 1.26, 'kickoff' => Carbon::parse('2026-10-24 17:00:00')]),
         ];

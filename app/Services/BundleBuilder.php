@@ -43,6 +43,10 @@ class BundleBuilder
 
     public const ODDS_10 = ['min_legs' => 3, 'max_legs' => 12, 'low' => 10.0, 'high' => 15.0, 'target' => 10.0];
 
+    // Both slips go to VIP and are booked at 09:00 Lagos: a leg that kicks off before 10:00
+    // (weekend J-League games at 05:00-08:00) put the slip "In play" before it could be booked.
+    public const FIRST_KICKOFF = '10:00';
+
     private const LOG_STEP = 0.005;   // log-odds resolution of the search (about 0.5% in odds)
 
     public function rebuild(): void
@@ -71,7 +75,7 @@ class BundleBuilder
             ->whereNotNull('kickoff')
             ->where('kickoff', '>', now())
             // only that day's own fixtures (Lagos calendar day)
-            ->where('kickoff', '>=', $day->copy()->startOfDay()->utc())
+            ->where('kickoff', '>=', $day->copy()->setTimeFromTimeString(self::FIRST_KICKOFF)->utc())
             ->where('kickoff', '<=', $day->copy()->endOfDay()->utc())
             ->get()
             // One leg per fixture: two markets from one match aren't two

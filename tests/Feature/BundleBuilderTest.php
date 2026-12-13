@@ -66,6 +66,25 @@ class BundleBuilderTest extends TestCase
         $this->assertEqualsCanonicalizing([$a->id, $b->id, $c->id], $legs);
     }
 
+    public function test_legs_before_10_lagos_are_left_out_so_the_slip_can_be_booked_at_09_00(): void
+    {
+        // 08:00 UTC = 09:00 Lagos. A 05:00 UTC (06:00 Lagos) J-League pick is the most likely but already started.
+        Carbon::setTestNow(Carbon::parse('2026-10-24 04:00:00'));
+        $early = $this->pick(['predicted_probability' => 0.95, 'odds' => 1.26, 'kickoff' => Carbon::parse('2026-10-24 05:00:00')]);
+        $nine = $this->pick(['predicted_probability' => 0.94, 'odds' => 1.26, 'kickoff' => Carbon::parse('2026-10-24 08:30:00')]); // 09:30 Lagos
+        $legs = [
+            $this->pick(['odds' => 1.26, 'kickoff' => Carbon::parse('2026-10-24 09:00:00')]), // 10:00 Lagos: allowed
+            $this->pick(['odds' => 1.26, 'kickoff' => Carbon::parse('2026-10-24 14:00:00')]),
+            $this->pick(['odds' => 1.26, 'kickoff' => Carbon::parse('2026-10-24 17:00:00')]),
+        ];
+        $this->rebuild();
+
+        $ids = $this->bundle(AccumulatorBundle::TYPE_BANKER_2)->legs->pluck('id')->all();
+        $this->assertEqualsCanonicalizing(array_map(fn ($p) => $p->id, $legs), $ids);
+        $this->assertNotContains($early->id, $ids);
+        $this->assertNotContains($nine->id, $ids);
+    }
+
     public function test_banker_adds_the_fourth_most_likely_when_three_fall_short_of_2_00(): void
     {
         $a = $this->pick(['predicted_probability' => 0.92, 'odds' => 1.20]);

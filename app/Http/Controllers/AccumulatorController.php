@@ -12,7 +12,12 @@ class AccumulatorController extends Controller
     {
         $key = (string) config('lsa.operator_key');
         $unlocked = $key !== '' && hash_equals($key, (string) $request->header('X-Operator-Key'));
-        $upcoming = AccumulatorBundle::with('legs')->upcoming()->get();
+        // ?date=YYYY-MM-DD: that day's slips whatever their status (the Operator bot screenshots
+        // a settled card the next morning, after it has dropped off the upcoming list).
+        $date = (string) $request->query('date', '');
+        $upcoming = preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)
+            ? AccumulatorBundle::with('legs')->whereDate('date', $date)->get()
+            : AccumulatorBundle::with('legs')->upcoming()->get();
 
         return view('pages.combos', [
             'unlocked' => $unlocked,

@@ -263,6 +263,16 @@ class BundleBuilderTest extends TestCase
         $this->get(route('combos'))->assertDontSee($legs[0]->home);
     }
 
+    public function test_date_param_shows_a_past_days_settled_card(): void
+    {
+        $this->threePicks();
+        $this->rebuild();
+        Carbon::setTestNow(now()->addDay()); // the next morning: yesterday's slip is off the upcoming list
+        $day = now()->subDay()->toDateString();
+        $this->get('/combos')->assertDontSee('data-date="' . $day . '"', false);
+        $this->get('/combos?date=' . $day)->assertSee('data-track-section="combo-banker_2" data-date="' . $day . '"', false);
+    }
+
     public function test_finished_combo_stays_public(): void
     {
         $legs = $this->threePicks();

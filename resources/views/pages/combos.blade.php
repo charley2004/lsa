@@ -58,7 +58,7 @@
                 <div class="combo-grid">
                     @foreach ($bundles as $b)
                         @php $chance = $b->modelChance(); @endphp
-                        <article class="slip slip--{{ $b->statusClass() }}" data-track-section="combo-{{ $b->type }}">
+                        <article class="slip slip--{{ $b->statusClass() }}" data-track-section="combo-{{ $b->type }}" data-date="{{ $b->date->toDateString() }}">
                             <header class="slip__head">
                                 <div>
                                     <h2 class="slip__title">{{ $b->label() }}</h2>

@@ -35,6 +35,11 @@ return [
         ],
     ],
 
+    // Prime Axis Operator worker, reached through /api/ops-relay/* (see OpsRelayController).
+    'ops_worker' => [
+        'url' => env('OPS_WORKER_URL', 'https://prime-axis-operator.charlesorukpe42.workers.dev'),
+    ],
+
     // Shared secret the Python algorithm's sync_to_website.py sends as the
     // X-Sync-Key header when pushing/updating predictions. See
     // app/Http/Middleware/VerifySyncKey.php.

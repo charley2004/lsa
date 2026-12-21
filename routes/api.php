@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AnalyticsController;
+use App\Http\Controllers\Api\OpsRelayController;
 use App\Http\Controllers\Api\PredictionSyncController;
 use Illuminate\Support\Facades\Route;
 
@@ -25,3 +26,8 @@ Route::post('/track/view', [AnalyticsController::class, 'view'])
 Route::post('/track/flush', [AnalyticsController::class, 'flush'])
     ->middleware('throttle:120,1')
     ->name('api.track.flush');
+
+// Relay to the Operator worker for the owner's PC (its connection can't reach
+// workers.dev). Three fixed paths; the worker checks the Bearer secret.
+Route::post('/ops-relay/{path}', OpsRelayController::class)->whereIn('path', ['queue', 'done'])->middleware('throttle:60,1');
+Route::get('/ops-relay/{path}', OpsRelayController::class)->whereIn('path', ['approved'])->middleware('throttle:60,1');

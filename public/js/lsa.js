@@ -329,7 +329,7 @@
                 return;
             }
             const btn = $('button[type="submit"]', form);
-            if (btn) { btn.setAttribute('aria-busy', 'true'); btn.firstChild.textContent = 'Sending '; }
+            if (btn) { btn.setAttribute('aria-busy', 'true'); btn.firstChild.textContent = btn.dataset.busy || 'Sending '; }
         });
     });
 

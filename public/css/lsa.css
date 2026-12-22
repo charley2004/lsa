@@ -1598,3 +1598,12 @@ html.menu-open { overflow: hidden; }
 .vip-note .btn { margin-top: 16px; }
 .slip__locked { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 0.875rem; color: var(--text-2); }
 .slip__locked .btn { margin-top: 12px; }
+
+/* ---------- Member accounts ---------- */
+.account-narrow { max-width: 520px; }
+.account-alt { margin-top: 16px; font-size: 0.9375rem; color: var(--text-2); }
+.account-alt a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; }
+.account-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+.account-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 28px 0 16px; }
+/* Seven menu items: no room for the Telegram button on small laptops (it is still in the footer). */
+@media (max-width: 1139px) { .nav .nav__telegram { display: none; } }

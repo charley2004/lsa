@@ -43,6 +43,19 @@ class AccumulatorBundle extends Model
         return $query->whereDate('date', '>=', now(Prediction::displayTimezone())->toDateString())->orderBy('date');
     }
 
+    /**
+     * The 2 and 10 odds slips to show: today's first, then tomorrow's; 2 odds before 10 odds.
+     *
+     * @param  \Illuminate\Support\Collection<int, self>  $bundles
+     */
+    public static function comboSlips($bundles)
+    {
+        return $bundles->whereIn('type', [self::TYPE_BANKER_2, self::TYPE_ODDS_10])
+            ->filter(fn (self $b) => self::meetsRule($b->type, $b->combined_odds, $b->legs->count()))
+            ->sortBy(fn (self $b) => [$b->date->toDateString(), $b->type === self::TYPE_BANKER_2 ? 0 : 1])
+            ->values();
+    }
+
     /** Graded combos (won/lost) that met their rule, newest first: the public combo record. */
     public function scopeGraded(Builder $query): Builder
     {

@@ -17,6 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\CachePublicPage::class,
         ]);
 
+        $middleware->redirectUsersTo('/account'); // logged-in members who open /login or /register
+
         $middleware->alias([
             'verify.sync-key' => \App\Http\Middleware\VerifySyncKey::class,
         ]);

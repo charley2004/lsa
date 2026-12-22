@@ -23,7 +23,7 @@ class SetAdminPassword extends Command
     {
         $email = $this->argument('email') ?: text(
             label: 'Admin email',
-            default: User::first()?->email ?? 'admin@lsa.local',
+            default: User::where('is_admin', true)->first()?->email ?? 'admin@lsa.local',
         );
 
         $pass1 = password(label: 'New password (min 12 characters)');
@@ -48,6 +48,7 @@ class SetAdminPassword extends Command
         $user = User::firstOrNew(['email' => $email]);
         $user->name = $user->name ?: 'LSA Admin';
         $user->password = Hash::make($pass1);
+        $user->is_admin = true;
         $user->save();
 
         $this->info("Password set for {$email}.");

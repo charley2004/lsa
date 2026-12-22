@@ -99,6 +99,7 @@
         ['results',  'Results'],
         ['about',    'About'],
         ['contact',  'Contact'],
+        ['account',  'Members'],
     ];
 @endphp
 

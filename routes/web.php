@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AccumulatorController;
 use App\Http\Controllers\AnalysisController;
 use App\Http\Controllers\BookmakerOfferController;
@@ -32,6 +33,25 @@ Route::get('/contact', [ContactController::class, 'show'])->name('contact');
 Route::post('/contact', [ContactController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('contact.store');
+
+// Member accounts. None of these are page-cached (see CachePublicPage's allow list).
+Route::middleware('guest')->group(function () {
+    Route::view('/login', 'auth.login')->name('login');
+    Route::view('/register', 'auth.register')->name('register');
+    Route::view('/forgot-password', 'auth.forgot')->name('password.request');
+    // Token and email stay in the query string: our own page tracking stores the path.
+    Route::view('/reset-password', 'auth.reset')->name('password.reset');
+    Route::middleware('throttle:10,1')->group(function () {
+        Route::post('/login', [AccountController::class, 'login'])->name('login.store');
+        Route::post('/register', [AccountController::class, 'register'])->name('register.store');
+        Route::post('/forgot-password', [AccountController::class, 'sendResetLink'])->name('password.email');
+        Route::post('/reset-password', [AccountController::class, 'resetPassword'])->name('password.update');
+    });
+});
+Route::middleware('auth')->group(function () {
+    Route::get('/account', [AccountController::class, 'show'])->middleware('cache.headers:private;no_store')->name('account');
+    Route::post('/logout', [AccountController::class, 'logout'])->name('logout');
+});
 
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');

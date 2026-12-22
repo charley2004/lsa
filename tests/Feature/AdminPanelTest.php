@@ -14,7 +14,7 @@ class AdminPanelTest extends TestCase
     {
         $this->app['env'] = 'production'; // Filament only blocks non-FilamentUser users outside local
 
-        $this->actingAs(User::factory()->create())->get('/admin')->assertOk();
+        $this->actingAs(User::factory()->admin()->create())->get('/admin')->assertOk();
     }
 
     public function test_guest_is_sent_to_login(): void

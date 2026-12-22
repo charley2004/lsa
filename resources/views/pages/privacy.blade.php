@@ -32,7 +32,7 @@
                 <h1 class="page-head__title" data-split>Privacy policy</h1>
                 <p class="page-head__lede" data-hero style="--d:300ms">What we collect when you use this site, why, and how to ask us to delete it.</p>
                 <div class="page-head__meta" data-hero style="--d:420ms">
-                    <span>Effective <b class="num">4 Oct 2026</b></span>
+                    <span>Effective <b class="num">22 Dec 2026</b></span>
                     <span>{{ count($clauses) }} sections · ~3 min read</span>
                 </div>
             </div>
@@ -68,6 +68,7 @@
                         <p>We collect information in two ways:</p>
                         <ul class="bullets">
                             <li><strong>Information you give us directly</strong> — if you use the <a href="{{ route('contact') }}">contact form</a>, we collect your name, email address, the subject you choose, and your message.</li>
+                            <li><strong>Your account</strong> — if you sign up, we store your email address, a hashed copy of your password (we can't read it), when your VIP access ends, and whether you agreed to receive emails from us.</li>
                             <li><strong>Information collected automatically</strong> — standard web server logs (IP address, browser type, pages visited, timestamps) for security and to keep the site running reliably. We do not currently run any analytics or tracking service.</li>
                         </ul>
                     </div>
@@ -79,6 +80,8 @@
                     <div class="prose">
                         <ul class="bullets">
                             <li>To reply to messages sent through the contact form.</li>
+                            <li>To log you in, show your VIP access, and send password reset emails.</li>
+                            <li>To email you picks and offers, only if you ticked the box agreeing to it. You can ask us to stop at any time.</li>
                             <li>To detect and prevent abuse of the contact form (automated rate limiting on submissions).</li>
                             <li>To operate, secure, and maintain the website.</li>
                         </ul>
@@ -92,8 +95,8 @@
                     <div class="prose">
                         <p>This site uses a small number of strictly necessary cookies:</p>
                         <ul class="bullets">
-                            <li>A session cookie, so the site works correctly as you navigate between pages.</li>
-                            <li>A CSRF token cookie, which protects the contact form from cross-site forgery attacks.</li>
+                            <li>A session cookie, so the site works correctly as you navigate between pages, and a login cookie if you choose to stay logged in.</li>
+                            <li>A CSRF token cookie, which protects our forms from cross-site forgery attacks.</li>
                         </ul>
                         <p>These cookies are required for the site to function and are not used for tracking or advertising. We don't use third-party advertising or analytics cookies.</p>
                     </div>
@@ -112,7 +115,7 @@
                     <span class="clause__num">{{ $n('retention') }}</span>
                     <h2>Data retention</h2>
                     <div class="prose">
-                        <p>Contact form submissions are kept for as long as needed to respond to you and maintain a record of correspondence, after which they can be deleted on request (see "Your rights" below). Server logs are retained only as long as needed for security and site operation.</p>
+                        <p>Your account is kept until you ask us to delete it. Contact form submissions are kept for as long as needed to respond to you and maintain a record of correspondence, after which they can be deleted on request (see "Your rights" below). Server logs are retained only as long as needed for security and site operation.</p>
                     </div>
                 </article>
 

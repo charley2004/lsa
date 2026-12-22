@@ -24,6 +24,8 @@ class User extends Authenticatable implements FilamentUser
         'name',
         'email',
         'password',
+        'vip_until',
+        'marketing_consent_at',
     ];
 
     /**
@@ -46,13 +48,21 @@ class User extends Authenticatable implements FilamentUser
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_admin' => 'boolean',
+            'vip_until' => 'datetime',
+            'marketing_consent_at' => 'datetime',
         ];
     }
 
-    // No public sign-up: admin users only come from `php artisan lsa:set-admin-password`.
-    // Without this, Filament answers 403 to everyone outside the local environment.
+    // Members sign up in public. Admins only come from `php artisan lsa:set-admin-password`,
+    // so is_admin is deliberately not fillable.
     public function canAccessPanel(Panel $panel): bool
     {
-        return true;
+        return (bool) $this->is_admin;
+    }
+
+    public function isVip(): bool
+    {
+        return (bool) $this->vip_until?->isFuture();
     }
 }

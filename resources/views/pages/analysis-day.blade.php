@@ -83,7 +83,7 @@
                         <li>
                             <a href="{{ $p->fixtureUrl() }}">{{ $p->home }} vs {{ $p->away }}</a>
                             <span class="num">
-                                {{ $p->leagueLabel() }} · {{ $p->kickoffTime() }}
+                                @if ($p->leagueUrl())<a href="{{ $p->leagueUrl() }}">{{ $p->leagueLabel() }}</a>@else{{ $p->leagueLabel() }}@endif · {{ $p->kickoffTime() }}
                                 @if ($f->score) · FT {{ $f->score->home_goals }}–{{ $f->score->away_goals }} @endif
                                 · {{ $p->market }} {{ number_format(($p->predicted_probability ?? 0) * 100, 1) }}%
                                 @if ($p->settled_at) · {{ $p->outcomeLabel() }} @endif

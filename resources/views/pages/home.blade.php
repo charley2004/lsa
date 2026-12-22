@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Legit Source Analysis (LSA): Data-Driven Football Predictions & Analysis')
-@section('description', 'Data-driven football match analysis: projected goals (xG), recent form, head-to-head and model probabilities checked against the bookmaker&#039;s price — with every result published, hits and misses alike.')
+@section('description', "Data-driven football match analysis: projected goals (xG), recent form, head-to-head and model probabilities checked against the bookmaker's price — with every result published, hits and misses alike.")
 
 @section('content')
 

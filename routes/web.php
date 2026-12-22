@@ -24,6 +24,7 @@ Route::get('/analysis/day/{date}', [AnalysisController::class, 'day'])
 Route::get('/analysis/{slug}', [AnalysisController::class, 'show'])
     ->where('slug', '[a-z0-9-]+')
     ->name('analysis.show');
+Route::get('/league/{slug}', [AnalysisController::class, 'league'])->where('slug', '[a-z0-9-]+')->name('league');
 Route::get('/combos', [AccumulatorController::class, 'index'])->name('combos');
 Route::get('/results', [ResultsController::class, 'index'])->name('results');
 Route::get('/disclaimer', [StaticController::class, 'disclaimer'])->name('disclaimer');

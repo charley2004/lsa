@@ -69,6 +69,33 @@ class AnalysisController extends Controller
         ]);
     }
 
+    /**
+     * One lasting page per league: upcoming fixtures, then recent results.
+     * Fixture pages are only searched for around kickoff; this URL keeps its
+     * standing from round to round.
+     */
+    public function league(string $slug)
+    {
+        abort_unless(Prediction::slugsEnabled(), 404);
+        $code = array_search($slug, Prediction::leagueSlugs(), true);
+        abort_if($code === false, 404);
+
+        $rows = fn () => Prediction::query()->where('league', $code)->whereNotNull('slug')->withAnalysisData();
+
+        $upcoming = $rows()->upcoming()->notVipLocked()->orderByDesc('predicted_probability')->get()->unique('slug');
+        $results = $rows()->settled()->whereNotNull('home_goals')->whereNotNull('away_goals')
+            ->orderByDesc('kickoff')->orderByDesc('predicted_probability')->limit(100)->get()->unique('slug')->take(40);
+
+        abort_if($upcoming->isEmpty() && $results->isEmpty(), 404);
+
+        return view('pages.league', [
+            'league' => (new Prediction(['league' => $code]))->leagueLabel(),
+            'pageUrl' => route('league', $slug),
+            'upcoming' => $upcoming,
+            'results' => $results,
+        ]);
+    }
+
     /** Index of every day we have fixture pages for, newest first. */
     public function archive()
     {
@@ -87,7 +114,12 @@ class AnalysisController extends Controller
             preserveKeys: true
         );
 
-        return view('pages.analysis-archive', compact('days', 'byMonth'));
+        $leagues = Prediction::query()->whereNotNull('slug')->withAnalysisData()->notVipLocked()
+            ->whereIn('league', array_keys(Prediction::leagueSlugs()))
+            ->where(fn ($q) => $q->where('kickoff', '>=', now())->orWhereNotNull('home_goals'))
+            ->distinct()->get(['league'])->sortBy(fn ($p) => $p->leagueLabel());
+
+        return view('pages.analysis-archive', compact('days', 'byMonth', 'leagues'));
     }
 
     /**

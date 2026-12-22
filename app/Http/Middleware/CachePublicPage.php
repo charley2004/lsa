@@ -32,6 +32,7 @@ class CachePublicPage
         '#^/analysis$#',
         '#^/analysis/[a-z0-9-]+$#',
         '#^/analysis/day/\d{4}-\d{2}-\d{2}$#',
+        '#^/league/[a-z0-9-]+$#',
         '#^/combos$#',
         '#^/results$#',
         '#^/about$#',

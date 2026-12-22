@@ -6,7 +6,7 @@
         // Blade; decode once here so the {{ }} below escapes exactly once
         // (otherwise "Today's" / "&" render as visible &#039; / &amp; entities).
         $pageTitle = html_entity_decode(trim($__env->yieldContent('title', 'LSA — LEGIT SOURCE ANALYSIS')), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $pageDescription = html_entity_decode(trim($__env->yieldContent('description', 'Data-driven football match analysis: projected goals (xG), recent form, head-to-head and model probabilities checked against the bookmaker&#039;s price — with every result published, hits and misses alike.')), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $pageDescription = html_entity_decode(trim($__env->yieldContent('description', 'Data-driven football match analysis: projected goals (xG), recent form, head-to-head and model probabilities checked against the bookmaker\'s price — with every result published, hits and misses alike.')), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $canonicalUrl = url()->current();
         $ogImageUrl = asset('images/og-default.png');
         $telegramUrl = config('lsa.telegram_url');
@@ -64,7 +64,8 @@
                 [
                     '@type' => 'WebSite',
                     '@id' => url('/') . '#website',
-                    'name' => 'LSA — LEGIT SOURCE ANALYSIS',
+                    'name' => 'Legit Source Analysis',
+                    'alternateName' => 'LSA',
                     'url' => url('/'),
                     'publisher' => ['@id' => url('/') . '#organization'],
                     'inLanguage' => 'en',
@@ -163,7 +164,7 @@
                 <a href="{{ route('combos') }}">Combos</a>
                 <a href="{{ route('results') }}">Results</a>
                 <a href="{{ route('account') }}">Members</a>
-                <a href="{{ route('analysis.archive') }}">Archive</a>
+                <a href="{{ route('analysis.archive') }}">Leagues &amp; archive</a>
                 <a href="{{ route('about') }}">About</a>
             </nav>
             <nav class="footer__col" aria-label="Company">

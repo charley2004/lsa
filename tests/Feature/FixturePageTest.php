@@ -112,8 +112,8 @@ class FixturePageTest extends TestCase
 
         $html = $this->get(route('analysis'))
             ->assertOk()
-            ->assertSee('<title>Football Analysis Today: Match Previews &amp; Stats | LSA</title>', false)
-            ->assertSee('<h1 class="page-head__title">Football Analysis Today</h1>', false)
+            ->assertSee('<title>Football Predictions Today &amp; Match Analysis | LSA</title>', false)
+            ->assertSee('<h1 class="page-head__title">Football Predictions &amp; Match Analysis Today</h1>', false)
             ->assertSee("<h2>Tomorrow&#039;s matches", false)
             ->assertSee('"@type":"ItemList"', false)
             ->assertSee(Prediction::first()->fixtureUrl(), false)
@@ -271,5 +271,31 @@ class FixturePageTest extends TestCase
 
         // The stale page itself still resolves for anyone holding the link.
         $this->get('/analysis/leeds-vs-wolves-2020-10-03')->assertOk();
+    }
+
+    public function test_league_page_lists_upcoming_and_results_and_is_linked_and_in_sitemap(): void
+    {
+        $this->fixture(['kickoff' => now()->addDay()]);
+        $this->fixture(['home' => 'Leeds', 'away' => 'Wolves', 'kickoff' => now()->subDays(9),
+            'settled_at' => now(), 'home_goals' => 2, 'away_goals' => 1, 'hit' => true]);
+        $this->fixture(['home' => 'Lazio', 'away' => 'Roma', 'league' => 'I1', 'kickoff' => now()->addDay()]);
+        $url = route('league', 'premier-league-england');
+
+        $this->get($url)->assertOk()
+            ->assertSee('<title>Premier League (England) Predictions &amp; Results | LSA</title>', false)
+            ->assertSee('man-city-vs-fulham', false)
+            ->assertSee('FT 2–1')
+            ->assertDontSee('lazio-vs-roma', false);
+
+        foreach (['/sitemap.xml', '/analysis', '/analysis/archive', Prediction::first()->fixtureUrl()] as $page) {
+            $this->get($page)->assertOk()->assertSee($url, false);
+        }
+        $this->get('/league/nowhere')->assertNotFound();
+        $this->get('/league/serie-b-italy')->assertNotFound(); // known league, no fixtures yet
+    }
+
+    public function test_home_meta_description_is_escaped_once(): void
+    {
+        $this->get('/')->assertSee('bookmaker&#039;s price', false)->assertDontSee('&amp;#039;', false);
     }
 }

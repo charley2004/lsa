@@ -312,11 +312,13 @@ class BundleBuilderTest extends TestCase
         $this->pick(['odds' => 3.10, 'predicted_probability' => 0.4, 'kickoff' => now()->addHours(5), 'xg_home' => 1.2, 'xg_away' => 1.0]);
         $this->rebuild();
         $this->assertNotNull($this->bundle(AccumulatorBundle::TYPE_BANKER_2));
-        $legs[0]->update(['xg_home' => 1.5, 'xg_away' => 0.8]);
+        $legs[0]->update(['xg_home' => 1.5, 'xg_away' => 0.8, 'league' => 'E0']);
+        $this->pick(['odds' => 3.10, 'predicted_probability' => 0.4, 'xg_home' => 1.2, 'xg_away' => 1.0, 'league' => 'E0']);
         $day = route('analysis.day', $legs[0]->localKickoff()->format('Y-m-d'));
 
         $this->get($day)->assertDontSee($legs[0]->fixtureUrl(), false);
         $this->get(route('sitemap'))->assertDontSee($legs[0]->fixtureUrl(), false);
+        $this->get(route('league', 'premier-league-england'))->assertOk()->assertDontSee($legs[0]->fixtureUrl(), false);
 
         $legs[0]->update(['settled_at' => now(), 'hit' => true, 'home_goals' => 1, 'away_goals' => 0]);
         $this->get($day)->assertOk()->assertSee($legs[0]->fixtureUrl(), false);

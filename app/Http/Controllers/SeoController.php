@@ -47,7 +47,7 @@ class SeoController extends Controller
             ->whereNotNull('slug')
             ->withAnalysisData()
             ->notVipLocked() // locked fixture pages are noindex until they settle
-            ->selectRaw('slug, MAX(updated_at) AS lastmod, MAX(settled_at) AS settled, MAX(kickoff) AS kickoff')
+            ->selectRaw('slug, MAX(updated_at) AS lastmod, MAX(settled_at) AS settled, MAX(kickoff) AS kickoff, MAX(league) AS league')
             ->groupBy('slug')
             ->orderByDesc('lastmod')
             ->get();
@@ -75,6 +75,16 @@ class SeoController extends Controller
                 'priority' => '0.6',
                 'changefreq' => 'daily',
                 'lastmod' => $lastmod,
+            ];
+        }
+
+        foreach ($fixtures->filter(fn ($f) => $f->leagueUrl()
+            && ($f->settled || \Illuminate\Support\Carbon::parse($f->kickoff, 'UTC')->isFuture()))->groupBy('league') as $group) {
+            $urls[] = [
+                'loc' => $group->first()->leagueUrl(),
+                'priority' => '0.8',
+                'changefreq' => 'daily',
+                'lastmod' => $group->max('lastmod'),
             ];
         }
 

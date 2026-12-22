@@ -20,8 +20,18 @@
 
     <section class="section section--soft">
         <div class="container">
+            @if ($leagues->isNotEmpty())
+                <div class="fx-section" style="margin-top:0">
+                    <h2>By league</h2>
+                    <ul class="fx-list">
+                        @foreach ($leagues as $l)
+                            <li><a href="{{ $l->leagueUrl() }}">{{ $l->leagueLabel() }}</a></li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
             @forelse ($byMonth as $month => $monthDays)
-                <div class="fx-section" @if ($loop->first) style="margin-top:0" @endif>
+                <div class="fx-section">
                     <h2>{{ $month }}</h2>
                     <ul class="fx-list">
                         @foreach ($monthDays as $date => $count)

@@ -319,6 +319,20 @@ class Prediction extends Model
         return self::LEAGUE_NAMES[$this->league] ?? $this->league;
     }
 
+    /** league code => URL slug, e.g. "E0" => "premier-league-england" */
+    public static function leagueSlugs(): array
+    {
+        return array_map(fn ($name) => \Illuminate\Support\Str::slug($name), self::LEAGUE_NAMES);
+    }
+
+    /** The league's lasting page, or null when we have no public name for the code. */
+    public function leagueUrl(): ?string
+    {
+        $slug = self::leagueSlugs()[$this->league] ?? null;
+
+        return $slug ? route('league', $slug) : null;
+    }
+
     /**
      * Profitability and calibration, computed from every settled read.
      *

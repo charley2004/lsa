@@ -272,7 +272,11 @@
                 </div>
             @endif
 
-            <p style="margin-top:32px"><a class="btn btn--ghost btn--sm" href="{{ route('analysis') }}">All of today's football analysis</a></p>
+            <p style="margin-top:32px"><a class="btn btn--ghost btn--sm" href="{{ route('analysis') }}">All of today's football analysis</a>
+                @if ($fixture->leagueUrl())
+                    <a class="btn btn--ghost btn--sm" href="{{ $fixture->leagueUrl() }}">{{ $league }} predictions</a>
+                @endif
+            </p>
 
             <div class="callout" style="margin-top:32px">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>

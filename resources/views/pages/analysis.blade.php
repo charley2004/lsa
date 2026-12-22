@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Football Analysis Today: Match Previews & Stats | LSA')
-@section('description', "Today's football match analysis: model-projected xG, last-5 form, head-to-head records and model probabilities checked against the bookmaker's price — with every result published.")
+@section('title', 'Football Predictions Today & Match Analysis | LSA')
+@section('description', "Today's football predictions and match analysis: model-projected xG, last-5 form, head-to-head records and model probabilities checked against the bookmaker's price — with every result published.")
 
 @php
     // Crest helpers: initials + a stable colour per team name (no club logos needed)
@@ -55,7 +55,7 @@
                     '@type' => 'CollectionPage',
                     '@id' => route('analysis') . '#webpage',
                     'url' => route('analysis'),
-                    'name' => 'Football Analysis Today: Match Previews & Stats',
+                    'name' => 'Football Predictions Today & Match Analysis',
                     'description' => "Today's football match analysis: model-projected xG, last-5 form, head-to-head records and model probabilities checked against the bookmaker's price.",
                     'isPartOf' => ['@id' => url('/') . '#website'],
                     'inLanguage' => 'en',
@@ -98,7 +98,7 @@
                 <p class="kicker" data-hero style="--d:0ms">Match intelligence</p>
                 {{-- No data-split/data-hero on the H1 and lede on purpose: those hide the
                      text until lsa.js runs, which delays Largest Contentful Paint. --}}
-                <h1 class="page-head__title">Football Analysis Today</h1>
+                <h1 class="page-head__title">Football Predictions &amp; Match Analysis Today</h1>
                 <p class="page-head__lede">Every fixture we analysed, with the model's pick, its probability and the bookmaker's odds at a glance. Tap a match for form, projected goals (xG) and head-to-head.</p>
                 <div class="page-head__meta" data-hero style="--d:480ms">
                     <span><i class="dot-live" aria-hidden="true"></i><b>{{ $predictions->count() }}</b> {{ \Illuminate\Support\Str::plural('fixture', $predictions->count()) }} analysed</span>
@@ -187,7 +187,7 @@
                                 <span>Time</span><span>Match</span><span>Our pick</span><span>Probability</span><span>Odds</span>
                             </div>
                             @foreach ($byLeague as $league => $group)
-                                <div class="mleague">{{ $league }}</div>
+                                <div class="mleague">@if ($group->first()->first()->leagueUrl())<a href="{{ $group->first()->first()->leagueUrl() }}">{{ $group->first()->first()->leagueLabel() }}</a>@else{{ $group->first()->first()->leagueLabel() }}@endif</div>
                                 @foreach ($group->sortBy(fn ($g) => $g->first()->kickoff) as $reads)
                                     @php
                                         $p = $reads->first();

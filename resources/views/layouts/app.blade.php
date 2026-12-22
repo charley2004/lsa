@@ -76,6 +76,7 @@
     <script>
         // Enables entrance animations. Safety net: if lsa.js fails to load, show everything.
         document.documentElement.classList.add('js');
+        if (/(^|; )lsa_member=/.test(document.cookie)) document.documentElement.classList.add('is-member');
         setTimeout(function () { if (!window.LSA_READY) document.documentElement.classList.remove('js'); }, 2500);
     </script>
 
@@ -118,14 +119,14 @@
             @endforeach
         </nav>
 
-        <a class="btn btn--ghost btn--sm nav__telegram" href="{{ $telegramUrl }}" rel="noopener" target="_blank" aria-label="Join LSA on Telegram">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.05 3.56 17.9 19.33c-.24 1.07-.87 1.33-1.76.83l-4.86-3.58-2.35 2.26c-.26.26-.48.48-.98.48l.35-4.94L17.3 6.1c.38-.34-.08-.53-.59-.19L8.3 11.14l-4.87-1.52c-1.06-.33-1.08-1.06.22-1.57L19.7 2.26c.88-.33 1.65.2 1.35 1.3z"/></svg>
-            <span>Telegram</span>
-        </a>
-
-        <a class="btn btn--primary btn--sm nav__cta" href="{{ route('analysis') }}">Latest analysis
-            <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </a>
+        {{-- These pages are cached for everyone, so the server must not print who is logged in:
+             the is-member class (set in <head>) picks which buttons show. --}}
+        <div class="nav__actions">
+            <a class="btn btn--ghost btn--sm nav__telegram" href="{{ $telegramUrl }}" rel="noopener" target="_blank" aria-label="Join LSA on Telegram"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.05 3.56 17.9 19.33c-.24 1.07-.87 1.33-1.76.83l-4.86-3.58-2.35 2.26c-.26.26-.48.48-.98.48l.35-4.94L17.3 6.1c.38-.34-.08-.53-.59-.19L8.3 11.14l-4.87-1.52c-1.06-.33-1.08-1.06.22-1.57L19.7 2.26c.88-.33 1.65.2 1.35 1.3z"/></svg></a>
+            <a class="btn btn--ghost btn--sm nav__login" href="{{ route('login') }}" data-guest>Log in</a>
+            <a class="btn btn--primary btn--sm" href="{{ route('register') }}" data-guest>Sign up</a>
+            <a class="btn btn--primary btn--sm" href="{{ route('account') }}" data-member>My combos</a>
+        </div>
 
         <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="menu" data-menu-toggle>
             <span class="sr-only">Menu</span><i></i><i></i>
@@ -137,6 +138,7 @@
     @foreach ($navItems as $i => [$route, $label])
         <a href="{{ route($route) }}" style="--i:{{ $i }}" @if (request()->routeIs($route)) aria-current="page" @endif>{{ $label }} <span class="num">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span></a>
     @endforeach
+    <a href="{{ route('login') }}" style="--i:{{ count($navItems) }}" data-guest>Log in</a>
     <a href="{{ $telegramUrl }}" rel="noopener" target="_blank" style="--i:{{ count($navItems) }}">Join on Telegram <span class="num">{{ str_pad(count($navItems) + 1, 2, '0', STR_PAD_LEFT) }}</span></a>
     <p class="menu__note" style="--i:{{ count($navItems) + 1 }}">Educational analysis only. Not betting advice. 18+</p>
 </div>
@@ -160,6 +162,7 @@
                 <a href="{{ route('analysis') }}">Analysis</a>
                 <a href="{{ route('combos') }}">Combos</a>
                 <a href="{{ route('results') }}">Results</a>
+                <a href="{{ route('account') }}">Members</a>
                 <a href="{{ route('analysis.archive') }}">Archive</a>
                 <a href="{{ route('about') }}">About</a>
             </nav>

@@ -20,7 +20,7 @@ class AccountTest extends TestCase
     private function signUp(array $with = [])
     {
         return $this->post(route('register.store'), $with + [
-            'email' => ' New.Person@Gmail.com ', 'password' => 'long-enough', 'password_confirmation' => 'long-enough', 'adult' => '1',
+            'email' => ' New.Person@Gmail.com ', 'password' => 'long-enough', 'adult' => '1',
         ]);
     }
 
@@ -37,12 +37,14 @@ class AccountTest extends TestCase
         return $b;
     }
 
-    public function test_pages_load_for_guests_and_the_account_page_needs_a_login(): void
+    public function test_pages_load_for_guests_and_the_members_page_explains_itself(): void
     {
         foreach (['login', 'register', 'password.request', 'password.reset'] as $name) {
             $this->get(route($name))->assertOk()->assertSee('noindex', false);
         }
-        $this->get(route('account'))->assertRedirect(route('login'));
+        $this->banker();
+        $this->get(route('account'))->assertOk()->assertSee('Create a free account')->assertSee('₦25,000')->assertDontSee('Hidden Home');
+        $this->get('/account')->assertRedirect('/members');
     }
 
     public function test_sign_up_makes_a_free_account_that_can_never_be_an_admin(): void
@@ -62,8 +64,7 @@ class AccountTest extends TestCase
     public function test_sign_up_rules(): void
     {
         $this->signUp(['adult' => null])->assertSessionHasErrors('adult');
-        $this->signUp(['password' => 'short', 'password_confirmation' => 'short'])->assertSessionHasErrors('password');
-        $this->signUp(['password_confirmation' => 'different'])->assertSessionHasErrors('password');
+        $this->signUp(['password' => 'short'])->assertSessionHasErrors('password');
         $this->assertSame(0, User::count());
 
         User::factory()->create(['email' => 'new.person@gmail.com']);
@@ -105,7 +106,20 @@ class AccountTest extends TestCase
         $this->banker();
 
         $this->actingAs(User::factory()->create(['vip_until' => now()->addDay()]))->get(route('combos'))->assertDontSee('Hidden Home');
-        $this->get(route('combos'))->assertHeader('X-Page-Cache', 'HIT')->assertDontSee('Hidden Home');
+        $this->get(route('combos'))->assertSee('Sign up free')->assertHeader('X-Page-Cache', 'HIT')->assertDontSee('Hidden Home');
+    }
+
+    public function test_combos_and_analysis_invite_visitors_even_without_a_combo(): void
+    {
+        foreach (['combos', 'analysis'] as $name) {
+            $this->get(route($name))->assertOk()->assertSee(route('register'))->assertSee('Sign up free');
+        }
+    }
+
+    public function test_the_member_hint_cookie_follows_the_login(): void
+    {
+        $this->actingAs(User::factory()->create())->get(route('account'))->assertCookie('lsa_member', '1');
+        $this->post(route('logout'))->assertCookieExpired('lsa_member');
     }
 
     public function test_password_reset(): void
@@ -122,7 +136,7 @@ class AccountTest extends TestCase
             $this->assertSame('/reset-password', parse_url($url, PHP_URL_PATH), 'the token must stay out of the tracked path');
             $this->get($url)->assertOk()->assertSee($n->token)->assertSee('a@b.com');
 
-            $new = ['token' => $n->token, 'email' => 'a@b.com', 'password' => 'brand-new-one', 'password_confirmation' => 'brand-new-one'];
+            $new = ['token' => $n->token, 'email' => 'a@b.com', 'password' => 'brand-new-one'];
             $this->post(route('password.update'), $new)->assertRedirect(route('login'));
             $this->assertTrue(Hash::check('brand-new-one', $user->fresh()->password));
             $this->post(route('password.update'), $new)->assertSessionHasErrors('email'); // one use only

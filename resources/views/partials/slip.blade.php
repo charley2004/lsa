@@ -29,8 +29,9 @@
 
     @if ($locked)
         <div class="slip__locked">
-            <p><b>{{ $b->legs->count() }} {{ \Illuminate\Support\Str::plural('leg', $b->legs->count()) }} hidden.</b> The games and the booking code are in the VIP channel.</p>
-            <a class="btn btn--primary btn--sm" href="{{ config('lsa.vip_url') }}" rel="noopener" target="_blank">Unlock in VIP</a>
+            <p><b>{{ $b->legs->count() }} {{ \Illuminate\Support\Str::plural('leg', $b->legs->count()) }} hidden.</b> VIP members see the games before kickoff.</p>
+            <a class="btn btn--primary btn--sm" href="{{ route('account') }}">Unlock with VIP</a>
+            <a class="btn btn--ghost btn--sm" href="{{ config('lsa.vip_url') }}" rel="noopener" target="_blank">Join VIP on Telegram</a>
         </div>
     @else
     <ol class="slip__legs">

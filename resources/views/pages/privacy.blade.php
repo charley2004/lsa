@@ -96,6 +96,7 @@
                         <p>This site uses a small number of strictly necessary cookies:</p>
                         <ul class="bullets">
                             <li>A session cookie, so the site works correctly as you navigate between pages, and a login cookie if you choose to stay logged in.</li>
+                            <li>A member cookie, set after you log in, so pages show your combos link instead of sign-up buttons. It holds no personal details.</li>
                             <li>A CSRF token cookie, which protects our forms from cross-site forgery attacks.</li>
                         </ul>
                         <p>These cookies are required for the site to function and are not used for tracking or advertising. We don't use third-party advertising or analytics cookies.</p>

@@ -56,6 +56,18 @@ class AccumulatorBundle extends Model
             ->values();
     }
 
+    /** The Banker 2 Odds record shown to visitors: the latest finished slip, won or lost, and the running count. */
+    public static function bankerProof(): array
+    {
+        $graded = self::graded()->where('type', self::TYPE_BANKER_2);
+
+        return [
+            'latest' => (clone $graded)->with('legs')->first(),
+            'won' => (clone $graded)->where('status', self::STATUS_WON)->count(),
+            'graded' => $graded->count(),
+        ];
+    }
+
     /** Graded combos (won/lost) that met their rule, newest first: the public combo record. */
     public function scopeGraded(Builder $query): Builder
     {

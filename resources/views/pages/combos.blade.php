@@ -37,6 +37,18 @@
 
     <section class="section" data-track-section="combos">
         <div class="container">
+            @unless ($unlocked)
+                @include('partials.member-band', $bundles->contains($isLocked) ? [
+                    'placement' => 'combos',
+                    'kicker' => 'VIP only',
+                    'title' => "Today's combos are for VIP members",
+                    'text' => "They're built from the model's most likely picks, each one checked against the bookmaker's price. VIP is " . config('lsa.vip_price') . ', or a day pass. Combos lose too, and the record below shows it.',
+                ] : [
+                    'placement' => 'combos',
+                    'title' => 'To get our daily combos, become a member',
+                    'text' => 'Sign up free, then unlock Banker 2 Odds and 10 Odds before kickoff with VIP: ' . config('lsa.vip_price') . ', or a day pass.',
+                ])
+            @endunless
             @if ($bundles->isEmpty())
                 <div class="empty">
                     <span class="empty__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
@@ -44,17 +56,6 @@
                     <p>A combo only publishes when today's priced picks can reach the target odds; nothing gets force-filled. Check back after the next scan, or see every individual pick on the <a href="{{ route('analysis') }}">analysis page</a>.</p>
                 </div>
             @else
-                @if ($bundles->contains($isLocked))
-                    <div class="vip-note" data-track-section="combo-vip">
-                        <p class="kicker">VIP only</p>
-                        <h2 class="h2">Today's combos are for VIP members.</h2>
-                        <p>The model checks every match we cover and keeps only the picks it rates most likely, after checking each one against the bookmaker's price. The Banker 2 Odds and 10 Odds slips are built from those top picks and booked as codes. That work is what VIP pays for.</p>
-                        <p>Still free: every single pick on the <a href="{{ route('analysis') }}">analysis page</a>, and every finished combo below, won or lost. Combos lose too, and the record shows it.</p>
-                        <p class="vip-note__price">VIP: &#8358;20,000 a month, or a day pass for one day's slips.</p>
-                        <a class="btn btn--primary" href="{{ config('lsa.vip_url') }}" rel="noopener" target="_blank">Join VIP on Telegram</a>
-                        <a class="btn btn--ghost" href="{{ route('account') }}">Already VIP? Log in</a>
-                    </div>
-                @endif
                 <div class="combo-grid">
                     @foreach ($bundles as $b)
                         @include('partials.slip', ['locked' => $isLocked($b)])
@@ -96,12 +97,11 @@
     <!-- CTA -->
     <section class="cta">
         <div class="container cta__inner">
-            <h2 class="cta__title">Want the full picture?<br><span class="muted">Every individual pick, every day.</span></h2>
+            <h2 class="cta__title">Want the next combo?<br><span class="muted">Members see it before kickoff.</span></h2>
             <div class="cta__actions">
-                <a class="btn btn--primary" href="{{ route('analysis') }}">Today's analysis
-                    <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                </a>
-                <a class="btn btn--ghost" href="{{ route('results') }}">See our track record</a>
+                <a class="btn btn--primary" href="{{ route('register') }}" data-guest>Create a free account</a>
+                <a class="btn btn--primary" href="{{ route('account') }}" data-member>Open my combos</a>
+                <a class="btn btn--ghost" href="{{ route('analysis') }}">Today's free picks</a>
             </div>
         </div>
     </section>

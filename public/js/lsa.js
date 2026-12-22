@@ -290,6 +290,16 @@
         }));
     }
 
+    /* ---------- Show / hide password ---------- */
+    $$('[data-reveal-password]').forEach((btn) => btn.addEventListener('click', () => {
+        const input = d.getElementById(btn.getAttribute('aria-controls'));
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.setAttribute('aria-pressed', String(show));
+        btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        input.focus();
+    }));
+
     /* ---------- Contact form: inline validation ---------- */
     $$('form[data-validate]').forEach((form) => {
         const controls = $$('input, select, textarea', form).filter((c) => c.required);

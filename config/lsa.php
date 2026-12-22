@@ -18,6 +18,7 @@ return [
     // Upcoming combos are VIP-only (owner, 2026-12-07): visitors see the slip's odds and a
     // link to the VIP bot, not its legs. Finished combos stay public (every result published).
     'vip_url' => env('LSA_VIP_URL', 'https://t.me/lsavipbot'),
+    'vip_price' => '₦25,000 a month', // owner, 2026-12-22
     // The Operator bot books the banker from /combos: it sends this key in X-Operator-Key
     // to get the full slips. Unset = nobody gets them. Keep it secret (same value in the Worker).
     'operator_key' => env('LSA_OPERATOR_KEY'),

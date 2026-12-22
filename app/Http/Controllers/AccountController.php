@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
@@ -16,10 +17,19 @@ use Illuminate\Support\Str;
 /** Member accounts: free sign-up, login, password reset, and the members' page. */
 class AccountController extends Controller
 {
-    private const PASSWORD_RULES = ['required', 'string', 'min:8', 'max:72', 'confirmed'];
+    private const PASSWORD_RULES = ['required', 'string', 'min:8', 'max:72'];
+
+    /** Tells our cached public pages to hide sign-up prompts. Not a login: it only ever changes what is shown. */
+    private const MEMBER_HINT = 'lsa_member';
 
     public function show(Request $request)
     {
+        if (! $request->user()) {
+            Cookie::queue(Cookie::forget(self::MEMBER_HINT));
+
+            return view('pages.members');
+        }
+        Cookie::queue(Cookie::make(self::MEMBER_HINT, '1', 60 * 24 * 365, httpOnly: false));
         $vip = $request->user()->isVip();
 
         return view('auth.account', [
@@ -78,6 +88,7 @@ class AccountController extends Controller
     public function logout(Request $request): RedirectResponse
     {
         Auth::logout();
+        Cookie::queue(Cookie::forget(self::MEMBER_HINT));
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
@@ -110,7 +121,7 @@ class AccountController extends Controller
             'password' => self::PASSWORD_RULES,
         ]);
 
-        $status = Password::reset($data + ['password_confirmation' => $request->input('password_confirmation')], function (User $user, string $password) {
+        $status = Password::reset($data, function (User $user, string $password) {
             // A new remember token logs out every "keep me logged in" device.
             $user->forceFill(['password' => Hash::make($password), 'remember_token' => Str::random(60)])->save();
         });

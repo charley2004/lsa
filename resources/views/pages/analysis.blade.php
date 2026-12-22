@@ -126,6 +126,7 @@
         <div class="container">
 
             @if ($predictions->isEmpty())
+                @include('partials.member-band', ['placement' => 'analysis'])
                 <div class="empty">
                     <span class="empty__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
                     <h3>No upcoming analysis right now</h3>
@@ -155,6 +156,8 @@
                         </div>
                     </div>
                 @endif
+
+                @include('partials.member-band', ['placement' => 'analysis', 'kicker' => 'Combos', 'title' => 'Want these joined into one slip?', 'text' => 'Members get our Banker 2 Odds and 10 Odds combos before kickoff. Signing up is free; VIP is ' . config('lsa.vip_price') . ', or a day pass.'])
 
                 @if ($byDay->count() > 1)
                     <div class="ledger-tools" data-fixture-filters>

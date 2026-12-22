@@ -48,10 +48,10 @@ Route::middleware('guest')->group(function () {
         Route::post('/reset-password', [AccountController::class, 'resetPassword'])->name('password.update');
     });
 });
-Route::middleware('auth')->group(function () {
-    Route::get('/account', [AccountController::class, 'show'])->middleware('cache.headers:private;no_store')->name('account');
-    Route::post('/logout', [AccountController::class, 'logout'])->name('logout');
-});
+// Visitors get the page that explains membership; logged-in members get their own page.
+Route::get('/members', [AccountController::class, 'show'])->middleware('cache.headers:private;no_store')->name('account');
+Route::redirect('/account', '/members');
+Route::post('/logout', [AccountController::class, 'logout'])->middleware('auth')->name('logout');
 
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');

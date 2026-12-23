@@ -14,12 +14,16 @@ class ResultsController extends Controller
         $perf = Prediction::performance('current');
         $openCurrent = Prediction::currentModel()->upcoming()->count();
 
+        // On trial: new markets and leagues, scored apart from the headline.
+        $newPerf = Prediction::performance('new');
+        $newSettled = Prediction::newMarkets()->settled()->orderByDesc('kickoff')->limit(50)->get();
+
         // Archive: the previous model's record, unchanged, shown collapsed.
         $prevTrack = Prediction::trackRecord('previous');
         $prevPerf = Prediction::performance('previous');
         $prevSettled = Prediction::previousModel()->settled()->orderByDesc('kickoff')->limit(50)->get();
 
         return view('pages.results', compact('track', 'settled', 'perf', 'openCurrent',
-            'prevTrack', 'prevPerf', 'prevSettled'));
+            'newPerf', 'newSettled', 'prevTrack', 'prevPerf', 'prevSettled'));
     }
 }

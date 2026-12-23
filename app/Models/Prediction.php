@@ -157,12 +157,28 @@ class Prediction extends Model
         return $query->whereNull('model_version');
     }
 
-    /** 'current' | 'previous' | null (everything) */
+    /**
+     * Engine v3 picks: other goals markets and leagues we hold no history for, priced from the
+     * bookmaker's odds. Published at 80%+ while still on trial, so their record is kept apart
+     * from the current model's (owner, 2026-12-23).
+     */
+    public function scopeNewMarkets(Builder $query): Builder
+    {
+        return $query->where('model_version', 'like', 'v3%');
+    }
+
+    public function isNewMarket(): bool
+    {
+        return str_starts_with((string) $this->model_version, 'v3');
+    }
+
+    /** 'current' | 'previous' | 'new' | null (everything) */
     public static function forModel(?string $model): Builder
     {
         return match ($model) {
             'current' => static::query()->currentModel(),
             'previous' => static::query()->previousModel(),
+            'new' => static::query()->newMarkets(),
             default => static::query(),
         };
     }
@@ -205,6 +221,10 @@ class Prediction extends Model
 
     public function verdictLabel(): string
     {
+        if ($this->isNewMarket()) {
+            return 'New Market Pick';
+        }
+
         return match ($this->verdict) {
             'confident_pick' => 'Confident Pick',
             'lean' => 'Lean',

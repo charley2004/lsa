@@ -204,6 +204,45 @@
         </div>
     </section>
 
+    <!-- New markets on trial: own record, never mixed into the headline -->
+    @if ($newSettled->isNotEmpty())
+    <section class="section section--soft" id="new-markets" data-track-section="new-markets">
+        <div class="container" data-reveal>
+            <header class="section-head">
+                <p class="kicker">On trial</p>
+                <h2 class="h2">New market picks</h2>
+                <p class="lede">More goals markets and more leagues, published only at an 80% chance or higher. That chance is worked out from the bookmaker's own odds, not from our team history. They are still on trial, so they are scored here and not in the record above.</p>
+            </header>
+            <dl class="facts" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));row-gap:20px">
+                <div><dt>Settled picks</dt><dd class="num">{{ $newPerf['n'] }}</dd></div>
+                <div><dt>Won</dt><dd class="num">{{ round($newPerf['hit_rate'] * $newPerf['n']) }}</dd></div>
+                <div><dt>Hit rate</dt><dd class="num">{{ number_format($newPerf['hit_rate'] * 100, 0) }}%</dd></div>
+                <div><dt>Return on stakes</dt><dd class="num">{{ $newPerf['roi'] === null ? '—' : ($newPerf['roi'] > 0 ? '+' : '') . number_format($newPerf['roi'] * 100, 1) . '%' }}</dd></div>
+            </dl>
+            <div class="rtable-wrap" style="margin-top:24px">
+                <table class="rtable">
+                    <thead><tr><th scope="col">Date</th><th scope="col">Match</th><th scope="col">Pick</th><th scope="col">Result</th><th scope="col">Outcome</th></tr></thead>
+                    <tbody>
+                        @foreach ($newSettled as $p)
+                            @php $oc = $p->outcomeClass(); @endphp
+                            <tr class="is-{{ $oc }}">
+                                <td class="c-date" data-label="Date">{{ $p->localKickoff()?->format('j M') ?? '—' }}</td>
+                                <td class="c-match" data-label="Match">@if ($p->slug)<a class="c-match__link" href="{{ $p->fixtureUrl() }}">{{ $p->home }}<span class="vs-sm">vs</span>{{ $p->away }}</a>@else{{ $p->home }}<span class="vs-sm">vs</span>{{ $p->away }}@endif</td>
+                                <td class="c-factor" data-label="Pick">{{ $p->market }}@if ($p->odds)<span class="c-factor__odds"> @ {{ number_format($p->odds, 2) }}</span>@endif</td>
+                                <td class="c-score" data-label="Result"><span class="score">{{ $p->home_goals }}–{{ $p->away_goals }}</span></td>
+                                <td class="c-outcome" data-label="Outcome"><span class="outcome {{ $oc }}">{{ $p->outcomeLabel() }}</span></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            @if ($newPerf['n'] > $newSettled->count())
+            <p class="read__odds-note" style="margin-top:8px">Most recent {{ $newSettled->count() }} of {{ $newPerf['n'] }} settled picks.</p>
+            @endif
+        </div>
+    </section>
+    @endif
+
     <!-- Previous model: archived record, unchanged -->
     @if (($prevTrack['n_settled'] ?? 0) > 0)
     @php

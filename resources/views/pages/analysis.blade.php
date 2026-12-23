@@ -258,7 +258,7 @@
             @endif
 
             @if ($predictions->isNotEmpty())
-                <p class="read__odds-note" id="odds-note" style="margin-top:32px">About odds: every current-model pick comes with a real bookmaker price (match result, double chance or over/under 2.5 goals). The bookmaker's fair chance is their price with the margin taken out; we only publish a pick where our probability holds up against it.</p>
+                <p class="read__odds-note" id="odds-note" style="margin-top:32px">About odds: every current-model pick comes with a real bookmaker price (match result, double chance or over/under 2.5 goals). The bookmaker's fair chance is their price with the margin taken out; we only publish a pick where our probability holds up against it. New market picks cover other goals markets and leagues we hold no history for: their chance is worked out from the bookmaker's own odds, and they are still on trial.</p>
             @endif
 
             <!-- Disclaimer -->

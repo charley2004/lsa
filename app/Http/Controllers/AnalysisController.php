@@ -2,14 +2,29 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AccumulatorBundle;
 use App\Models\Prediction;
+use App\Models\StakeSlip;
 use App\Services\FixtureNarrative;
+use Illuminate\Http\Request;
 
 class AnalysisController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $predictions = Prediction::upcoming()->notVipLocked()->get();
+
+        // The Operator bot builds the channel's free slips from what is left once the VIP and
+        // staking slips have their games: no match may appear on both. Visitors still see them all.
+        $key = (string) config('lsa.operator_key');
+        if ($key !== '' && hash_equals($key, (string) $request->header('X-Operator-Key'))) {
+            $match = fn (Prediction $p) => $p->home . '|' . $p->away . '|' . $p->localKickoff()?->toDateString();
+            $taken = AccumulatorBundle::with('legs')->upcoming()
+                ->whereIn('type', [AccumulatorBundle::TYPE_BANKER_2, AccumulatorBundle::TYPE_ODDS_10])->get()
+                ->concat(StakeSlip::with('legs')->whereDate('date', '>=', now(Prediction::displayTimezone())->toDateString())->get())
+                ->flatMap->legs->map($match)->flip();
+            $predictions = $predictions->reject(fn (Prediction $p) => $taken->has($match($p)));
+        }
 
         // Grouped by kickoff day so a long slate renders as same-day sections
         // with day tabs, instead of one undifferentiated scroll of cards.

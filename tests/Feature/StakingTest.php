@@ -349,4 +349,30 @@ class StakingTest extends TestCase
         $this->assertFalse(StakeSetting::current()->enabled);
         $this->assertSame(60000, StakeSetting::current()->starting_bank);
     }
+
+    /* ---------------------------------------------------------------- free tips */
+
+    public function test_the_bot_gets_only_games_no_vip_or_staking_slip_uses_and_visitors_see_the_rest(): void
+    {
+        config(['lsa.operator_key' => 'k-test', 'lsa.page_cache' => true]);
+        $this->picks(24, 1.27);
+        Prediction::query()->each(fn ($p, $i) => $p->update(['home' => "Club{$i}x", 'away' => "Rival{$i}x"]));
+        app(\App\Services\BundleBuilder::class)->rebuild();
+        $this->sync();
+
+        $banker = AccumulatorBundle::with('legs')->where('type', 'banker_2')->first()->legs;
+        $taken = AccumulatorBundle::with('legs')->get()->concat(StakeSlip::with('legs')->get())->flatMap->legs->pluck('home')->unique();
+        $free = Prediction::pluck('home')->diff($taken);
+        $this->assertNotEmpty($free);
+        $this->assertGreaterThan(12, $taken->count());
+
+        $bot = $this->get('/analysis', ['X-Operator-Key' => 'k-test'])->assertOk();
+        $taken->each(fn ($home) => $bot->assertDontSee($home));
+        $free->each(fn ($home) => $bot->assertSee($home));
+
+        foreach ([[], ['X-Operator-Key' => 'wrong']] as $headers) {
+            $public = $this->get('/analysis', $headers)->assertOk();
+            Prediction::pluck('home')->diff($banker->pluck('home'))->each(fn ($home) => $public->assertSee($home));
+        }
+    }
 }

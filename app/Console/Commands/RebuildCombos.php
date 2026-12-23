@@ -9,7 +9,7 @@ use App\Services\Staking;
 use Illuminate\Console\Command;
 
 /**
- * Rebuilds today's and tomorrow's Banker 2 Odds / 10 Odds slips and grades
+ * Rebuilds today's and tomorrow's Banker 2 Odds / 5 Odds slips and grades
  * finished ones, the same as the end of every sync. Run by deploy.sh so new
  * combo logic applies immediately instead of at the next pipeline sync.
  */
@@ -25,7 +25,7 @@ class RebuildCombos extends Command
         rescue(fn () => app(Staking::class)->run());
         CachePublicPage::flush();
 
-        foreach (AccumulatorBundle::with('legs')->upcoming()->whereIn('type', [AccumulatorBundle::TYPE_BANKER_2, AccumulatorBundle::TYPE_ODDS_10])->get() as $b) {
+        foreach (AccumulatorBundle::with('legs')->upcoming()->whereIn('type', AccumulatorBundle::COMBO_TYPES)->get() as $b) {
             $this->line(sprintf('%s  %-14s %6.2f odds  %d legs  %s', $b->date->toDateString(), $b->label(), $b->combined_odds, $b->legs->count(), $b->statusLabel()));
         }
 

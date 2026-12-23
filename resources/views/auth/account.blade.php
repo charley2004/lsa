@@ -39,7 +39,7 @@
             @else
                 <div class="vip-note">
                     <h2 class="h2">{{ $user->vip_until ? 'Your VIP has ended' : 'Unlock the VIP combos' }}</h2>
-                    <p>VIP members see the Banker 2 Odds and 10 Odds slips before kickoff. Combos lose too, and every finished one is on the record.</p>
+                    <p>VIP members see the Banker 2 Odds and 5 Odds slips before kickoff. Combos lose too, and every finished one is on the record.</p>
                     <p class="vip-note__price">{{ config('lsa.vip_price') }}, or a day pass.</p>
                     <a class="btn btn--primary" href="{{ config('lsa.vip_url') }}" rel="noopener" target="_blank">{{ $user->vip_until ? 'Renew VIP on Telegram' : 'Join VIP on Telegram' }}</a>
                     <p>Already paid? <a class="text-link" href="{{ route('contact') }}">Tell us</a> with the email above and we'll open the combos here.</p>

@@ -8,32 +8,30 @@ use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * Builds today's Banker 2 Odds and 10-Odds combos (plus the weekend list) from
- * the confident picks that have real bookmaker odds, then grades past combos.
- * Called at the end of every algorithm sync (PredictionSyncController@store).
+ * Builds the day's VIP slips (Banker 2 Odds, then two 5 Odds) plus the weekend
+ * list, then grades past slips. Runs at the end of every algorithm sync
+ * (PredictionSyncController@store).
  *
- * How a combo is chosen
- *   Each combo has an odds band and a leg range:
- *     Banker 2 Odds: the day's 3 most likely picks (4 if three don't reach 2.00)
- *     10-Odds:       combined odds 10.00-15.00, 3-12 legs (at least 10.00)
- *   Among every combination of today's picks (one leg per fixture) whose odds
- *   land in the band, it picks the one with the HIGHEST chance of every leg
- *   landing, using the model's calibrated probabilities. That is an exact
- *   search (knapsack-style dynamic programming over log-odds), not "take the
- *   top N": the old top-two rule always produced about 1.40 odds, and the old
- *   12-pick / 6-leg cap meant short-priced slates could never reach 10.00.
+ * How the slips are chosen (owner, 2026-12-23: 2, 5, 5)
+ *   One match is used once: a lost game can only sink one slip.
+ *   1. Banker 2 Odds: the 3 strongest picks (4 if three don't reach 2.00).
+ *   2. 5 Odds, slips 1 and 2: the next strongest, each pick going to the slip
+ *      with the lower odds until both reach 5.00. Too few picks: one, or none.
+ *   Strongest = Confident picks first (the proven record), then Lean, then New
+ *   Market picks, each by probability. The last two only fill the gaps.
  *
  * Locking and grading
- *   A combo is rebuilt freely until its first leg kicks off; from then on it
- *   is frozen (locked_at) so the published slip never changes mid-day. After
- *   every sync, pending combos are graded: lost as soon as any leg fails, won
- *   when every leg has landed, so the page can show which combos landed.
- *   Nothing is ever padded: if no combination fits the band, no combo that day.
+ *   A slip is rebuilt freely until its first leg kicks off; from then on it is
+ *   frozen (locked_at) so the published slip never changes mid-day. After every
+ *   sync, pending slips are graded: lost as soon as any leg fails, won when
+ *   every leg has landed. Nothing is padded: too few picks, no slip that day.
  */
 class BundleBuilder
 {
     public const RULES = [
         AccumulatorBundle::TYPE_BANKER_2 => self::BANKER_2,
+        AccumulatorBundle::TYPE_ODDS_5_1 => self::ODDS_5,
+        AccumulatorBundle::TYPE_ODDS_5_2 => self::ODDS_5,
         AccumulatorBundle::TYPE_ODDS_10 => self::ODDS_10,
     ];
 
@@ -41,13 +39,14 @@ class BundleBuilder
     // don't reach 2.00 (see topPicks). low/high only sanity-check a slip.
     public const BANKER_2 = ['min_legs' => 3, 'max_legs' => 4, 'low' => 1.30, 'high' => 4.00, 'target' => 2.0];
 
+    public const ODDS_5 = ['min_legs' => 3, 'max_legs' => 12, 'low' => 5.0, 'high' => 15.0, 'target' => 5.0];
+
+    // Not built since 2026-12-23 (two 5 Odds slips instead); kept so its public record stays.
     public const ODDS_10 = ['min_legs' => 3, 'max_legs' => 12, 'low' => 10.0, 'high' => 15.0, 'target' => 10.0];
 
-    // Both slips go to VIP and are booked at 09:00 Lagos (owner: 12:00 at the earliest): a leg that kicks off before then
+    // The slips go to VIP and are booked at 09:00 Lagos (owner: 12:00 at the earliest): a leg that kicks off before then
     // (weekend J-League games at 05:00-08:00) put the slip "In play" before it could be booked.
     public const FIRST_KICKOFF = '12:00';
-
-    private const LOG_STEP = 0.005;   // log-odds resolution of the search (about 0.5% in odds)
 
     public function rebuild(): void
     {
@@ -57,19 +56,18 @@ class BundleBuilder
         // Today's slips, plus tomorrow's so evening visitors see the next one.
         // Tomorrow's keep improving as more of its fixtures get scanned.
         foreach ([$today, $today->copy()->addDay()] as $day) {
-            $this->buildCombo(AccumulatorBundle::TYPE_BANKER_2, self::BANKER_2, $day);
-            $this->buildCombo(AccumulatorBundle::TYPE_ODDS_10, self::ODDS_10, $day);
+            $this->buildSlips($day);
         }
         $this->buildWeekendPicks($today);
         $this->gradePending();
     }
 
-    /** Today's open, priced confident picks; the best market per fixture. */
+    /** The day's open, priced picks, strongest first; one market per fixture. */
     public function pool(Carbon $day): Collection
     {
         return Prediction::query()
             ->open()
-            ->where('verdict', 'confident_pick')
+            ->whereIn('verdict', ['confident_pick', 'lean'])
             ->whereNotNull('odds')
             ->where('odds', '>', 1)
             ->whereNotNull('kickoff')
@@ -80,109 +78,118 @@ class BundleBuilder
             ->get()
             // One leg per fixture: two markets from one match aren't two
             // independent reads. Keep that fixture's most likely market.
-            ->sortByDesc('predicted_probability')
-            ->unique(fn (Prediction $p) => $p->home . '|' . $p->away)
+            ->filter(fn (Prediction $p) => ! $p->isNewMarket() || self::bookable($p->market))
+            ->sortBy([fn ($a, $b) => self::rank($a) <=> self::rank($b)])
+            ->unique(self::match(...))
             ->values();
     }
 
-    private function buildCombo(string $type, array $rule, Carbon $day): void
+    /** Confident, then Lean, then New Market; the likeliest first within each. */
+    private static function rank(Prediction $p): array
     {
-        $existing = AccumulatorBundle::with('legs')->where('type', $type)->whereDate('date', $day->toDateString())->first();
+        return [$p->isNewMarket() ? 2 : ($p->verdict === 'confident_pick' ? 0 : 1), -(float) $p->predicted_probability, -(float) $p->skill];
+    }
 
-        // A slip that doesn't meet its own rule (e.g. a 1.44 "2 odds" built by
-        // the old top-two logic) is never frozen or graded: discard and rebuild
-        // from the picks that haven't kicked off yet.
-        if ($existing && ! AccumulatorBundle::meetsRule($type, $existing->combined_odds, $existing->legs->count())) {
-            $existing->delete();
-            $existing = null;
-        }
+    public static function match(Prediction $p): string
+    {
+        return $p->home . '|' . $p->away;
+    }
 
-        // Frozen once a leg has kicked off: the published slip never changes.
-        if ($existing && ($existing->locked_at || $existing->legs->contains(fn ($p) => $p->kickoff && $p->kickoff->lte(now())))) {
-            if (! $existing->locked_at) {
-                $existing->update(['locked_at' => now()]);
-            }
-            return;
-        }
-
-        $legs = $type === AccumulatorBundle::TYPE_BANKER_2
-            ? $this->topPicks($this->pool($day), $rule)
-            : $this->bestCombo($this->pool($day), $rule);
-        $this->replaceBundle($type, $day, $legs);
+    /** A new market Paripesa also offers: plain over/under, team to score, win or draw. "1 to 4 goals" and the like are SportyBet's own. */
+    private static function bookable(string $market): bool
+    {
+        return preg_match('/(^| )(over|under) \d\.5 goals$| to score$| win or draw$|^Either team to win/i', $market)
+            && ! preg_match('/ (or|and) (?!draw$)/', $market);
     }
 
     /**
-     * Banker 2 Odds: the 3 picks with the highest model probability (one per
+     * The slips still to make from $pool: the banker first, then up to two 5 Odds, no match on two slips.
+     *
+     * @param  Collection  $fixed  slips that can't change any more (->type and ->legs)
+     * @return array{banker: ?Collection, fives: list<Collection>}
+     */
+    public function plan(Collection $pool, Collection $fixed): array
+    {
+        $without = fn (Collection $pool, ?Collection $legs) => $legs
+            ? $pool->reject(fn (Prediction $p) => $legs->map(self::match(...))->contains(self::match($p)))->values()
+            : $pool;
+        [$bankers, $fives] = $fixed->partition(fn ($s) => $s->type === AccumulatorBundle::TYPE_BANKER_2);
+
+        $pool = $without($pool, $fixed->flatMap->legs);
+        $banker = $bankers->isEmpty() ? $this->topPicks($pool, self::BANKER_2) : null;
+        $pool = $without($pool, $banker);
+
+        return ['banker' => $banker, 'fives' => match ($fives->count()) {
+            0 => $this->deal($pool, 2) ?? $this->deal($pool, 1) ?? [],
+            1 => $this->deal($pool, 1) ?? [],
+            default => [],
+        }];
+    }
+
+    /** Strongest first, each pick to the slip with the lower odds, until every slip reaches 5.00. */
+    private function deal(Collection $ranked, int $count): ?array
+    {
+        $slips = array_map(fn () => collect(), range(1, $count));
+        foreach ($ranked->take($count * self::ODDS_5['max_legs']) as $p) {
+            $odds = array_map(self::odds(...), $slips);
+            $slips[array_search(min($odds), $odds, true)]->push($p);
+            if (min(array_map(self::odds(...), $slips)) >= self::ODDS_5['target'] - 1e-9) {
+                return $slips;
+            }
+        }
+
+        return null;
+    }
+
+    public static function odds(Collection $legs): float
+    {
+        return $legs->reduce(fn ($c, Prediction $p) => $c * $p->odds, 1.0);
+    }
+
+    private function buildSlips(Carbon $day): void
+    {
+        $fives = [AccumulatorBundle::TYPE_ODDS_5_1, AccumulatorBundle::TYPE_ODDS_5_2];
+        [$fixed, $loose] = AccumulatorBundle::with('legs')->whereDate('date', $day->toDateString())
+            ->whereIn('type', AccumulatorBundle::COMBO_TYPES)->get()
+            // A slip that doesn't meet its own rule is never frozen or graded; once a leg has
+            // kicked off, a good one never changes.
+            ->partition(fn (AccumulatorBundle $b) => AccumulatorBundle::meetsRule($b->type, $b->combined_odds, $b->legs->count())
+                && ($b->locked_at || $b->legs->contains(fn ($p) => $p->kickoff && $p->kickoff->lte(now()))));
+        $fixed->whereNull('locked_at')->each->update(['locked_at' => now()]);
+        $loose->each->delete();
+
+        // A 10 Odds slip already in play keeps its games to itself, but isn't one of the two 5 Odds.
+        $old = $fixed->where('type', AccumulatorBundle::TYPE_ODDS_10)->flatMap->legs->map(self::match(...));
+        $pool = $this->pool($day)->reject(fn (Prediction $p) => $old->contains(self::match($p)))->values();
+        $plan = $this->plan($pool, $fixed->where('type', '!=', AccumulatorBundle::TYPE_ODDS_10));
+
+        if ($plan['banker']) {
+            $this->replaceBundle(AccumulatorBundle::TYPE_BANKER_2, $day, $plan['banker']);
+        }
+        $open = array_values(array_diff($fives, $fixed->pluck('type')->all()));
+        foreach ($plan['fives'] as $i => $legs) {
+            $this->replaceBundle($open[$i], $day, $legs->sortBy('kickoff')->values());
+        }
+    }
+
+    /**
+     * Banker 2 Odds: the first 3 of the pool (strongest first, one per
      * fixture). If those three combine to under 2.00 odds, the 4th most likely
      * pick is added. The slip is published at its real combined odds; it is
      * never padded with a weaker pick just to reach 2.00.
      */
     public function topPicks(Collection $pool, array $rule): ?Collection
     {
-        $ranked = $pool->sortByDesc(fn (Prediction $p) => [(float) $p->predicted_probability, (float) $p->skill])->values();
+        $ranked = $pool->values();
         if ($ranked->count() < $rule['min_legs']) {
             return null;
         }
         $legs = $ranked->take($rule['min_legs']);
-        $odds = $legs->reduce(fn ($c, Prediction $p) => $c * $p->odds, 1.0);
-        if ($odds < $rule['target'] && $ranked->count() > $rule['min_legs']) {
+        if (round(self::odds($legs), 2) < $rule['target'] && $ranked->count() > $rule['min_legs']) {
             $legs = $ranked->take($rule['max_legs']);
         }
 
         return $legs->sortBy('kickoff')->values();
-    }
-
-    /**
-     * Highest joint probability among combinations whose combined odds fall in
-     * [low, high] with min..max legs. 0/1 knapsack over discretised log-odds:
-     * state (legs, log-odds bucket) keeps the best sum of log-probabilities.
-     * Candidates are then re-checked with exact odds; ties go to the combo
-     * closer to the target odds, then to fewer legs.
-     */
-    public function bestCombo(Collection $pool, array $rule): ?Collection
-    {
-        $items = $pool->values()->all();
-        if (count($items) < $rule['min_legs']) {
-            return null;
-        }
-        $maxB = (int) ceil(log($rule['high']) / self::LOG_STEP);
-
-        $dp = array_fill(0, $rule['max_legs'] + 1, []);
-        $dp[0][0] = [0.0, []];
-        foreach ($items as $i => $p) {
-            $w = (int) round(log($p->odds) / self::LOG_STEP);
-            $lp = log(max(min((float) $p->predicted_probability, 0.999), 0.001));
-            for ($k = $rule['max_legs'] - 1; $k >= 0; $k--) {
-                foreach ($dp[$k] as $b => [$score, $idx]) {
-                    $nb = $b + $w;
-                    if ($nb > $maxB) {
-                        continue;
-                    }
-                    $ns = $score + $lp;
-                    if (! isset($dp[$k + 1][$nb]) || $ns > $dp[$k + 1][$nb][0]) {
-                        $dp[$k + 1][$nb] = [$ns, [...$idx, $i]];
-                    }
-                }
-            }
-        }
-
-        $best = null;
-        for ($k = $rule['min_legs']; $k <= $rule['max_legs']; $k++) {
-            foreach ($dp[$k] as [$score, $idx]) {
-                $odds = array_product(array_map(fn ($i) => $items[$i]->odds, $idx));
-                if ($odds < $rule['low'] || $odds > $rule['high']) {
-                    continue;
-                }
-                $cand = [$score, abs($odds - $rule['target']), $k, $idx];
-                if ($best === null
-                    || $cand[0] > $best[0] + 1e-9
-                    || (abs($cand[0] - $best[0]) <= 1e-9 && ($cand[1] < $best[1] || ($cand[1] == $best[1] && $cand[2] < $best[2])))) {
-                    $best = $cand;
-                }
-            }
-        }
-
-        return $best ? collect(array_map(fn ($i) => $items[$i], $best[3]))->sortBy('kickoff')->values() : null;
     }
 
     private function buildWeekendPicks(Carbon $today): void
@@ -226,7 +233,7 @@ class BundleBuilder
 
         $combinedOdds = $type === AccumulatorBundle::TYPE_WEEKEND_PICKS
             ? null
-            : round($legs->reduce(fn ($carry, Prediction $p) => $carry * $p->odds, 1.0), 2);
+            : round(self::odds($legs), 2);
 
         $bundle = AccumulatorBundle::create([
             'type' => $type,
@@ -247,7 +254,7 @@ class BundleBuilder
     public function gradePending(): void
     {
         AccumulatorBundle::with('legs')
-            ->whereIn('type', [AccumulatorBundle::TYPE_BANKER_2, AccumulatorBundle::TYPE_ODDS_10])
+            ->whereIn('type', AccumulatorBundle::COMBO_TYPES)
             ->where('status', AccumulatorBundle::STATUS_PENDING)
             ->get()
             ->filter(fn (AccumulatorBundle $b) => AccumulatorBundle::meetsRule($b->type, $b->combined_odds, $b->legs->count()))

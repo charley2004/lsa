@@ -20,7 +20,7 @@ class AnalysisController extends Controller
         if ($key !== '' && hash_equals($key, (string) $request->header('X-Operator-Key'))) {
             $match = fn (Prediction $p) => $p->home . '|' . $p->away . '|' . $p->localKickoff()?->toDateString();
             $taken = AccumulatorBundle::with('legs')->upcoming()
-                ->whereIn('type', [AccumulatorBundle::TYPE_BANKER_2, AccumulatorBundle::TYPE_ODDS_10])->get()
+                ->whereIn('type', AccumulatorBundle::COMBO_TYPES)->get()
                 ->concat(StakeSlip::with('legs')->whereDate('date', '>=', now(Prediction::displayTimezone())->toDateString())->get())
                 ->flatMap->legs->map($match)->flip();
             $predictions = $predictions->reject(fn (Prediction $p) => $taken->has($match($p)));

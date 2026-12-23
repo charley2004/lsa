@@ -4,7 +4,7 @@
     <div class="band__text" data-guest>
         <p class="band__kicker">{{ $kicker ?? 'Members' }}</p>
         <h2 class="band__title">{{ $title ?? 'Get our daily combos before kickoff' }}</h2>
-        <p>{{ $text ?? 'Create a free account, then unlock Banker 2 Odds and 10 Odds with VIP: ' . config('lsa.vip_price') . ', or a day pass.' }}</p>
+        <p>{{ $text ?? 'Create a free account, then unlock Banker 2 Odds and 5 Odds with VIP: ' . config('lsa.vip_price') . ', or a day pass.' }}</p>
     </div>
     <div class="band__actions" data-guest>
         <a class="btn btn--light" href="{{ route('register') }}">Sign up free</a>

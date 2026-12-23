@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'LSA Members: Free Account and VIP Combos | LSA')
-@section('description', 'What an LSA account gives you: every single pick and result free, and the Banker 2 Odds and 10 Odds combos before kickoff with VIP.')
+@section('description', 'What an LSA account gives you: every single pick and result free, and the Banker 2 Odds and 5 Odds combos before kickoff with VIP.')
 
 @section('content')
     <section class="page-head" data-track-section="members-head">
@@ -10,7 +10,7 @@
             <div>
                 <p class="kicker">Members</p>
                 <h1 class="page-head__title">See the day's combos before kickoff</h1>
-                <p class="page-head__lede">Each day we join our most likely picks into two slips: Banker 2 Odds and 10 Odds. VIP members see the games before they start. Everyone sees the result.</p>
+                <p class="page-head__lede">Each day we join our most likely picks into slips: a Banker 2 Odds, then up to two 5 Odds. No match is on two slips. VIP members see the games before they start. Everyone sees the result.</p>
                 <div class="members__actions">
                     <a class="btn btn--primary" href="{{ route('register') }}">Create a free account</a>
                     <a class="btn btn--ghost" href="{{ route('login') }}">Log in</a>
@@ -31,7 +31,7 @@
                             ['Single picks with odds and match analysis', true],
                             ['Every past result, won or lost', true],
                             ['Banker 2 Odds before kickoff', false],
-                            ['10 Odds before kickoff', false],
+                            ['Up to two 5 Odds slips before kickoff', false],
                             ['Booking codes in the VIP Telegram channel', false],
                         ] as [$what, $free])
                             <tr>

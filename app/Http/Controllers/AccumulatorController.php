@@ -27,13 +27,16 @@ class AccumulatorController extends Controller
             // add a new one in /admin and it shows up here automatically, no
             // code change needed.
             'stakeOffers' => BookmakerOffer::active()->get(),
-            // Combo record: every graded 2 Odds / 10 Odds slip, wins and losses.
+            // Combo record: every graded slip, wins and losses.
             'history' => AccumulatorBundle::with('legs')->graded()->limit(30)->get(),
-            'record' => collect([AccumulatorBundle::TYPE_BANKER_2, AccumulatorBundle::TYPE_ODDS_10])
-                ->mapWithKeys(fn ($t) => [$t => [
-                    'won' => AccumulatorBundle::where('type', $t)->where('status', AccumulatorBundle::STATUS_WON)->count(),
-                    'graded' => AccumulatorBundle::graded()->where('type', $t)->count(),
-                ]]),
+            'record' => collect([
+                'Banker 2 Odds' => [AccumulatorBundle::TYPE_BANKER_2],
+                '5 Odds' => [AccumulatorBundle::TYPE_ODDS_5_1, AccumulatorBundle::TYPE_ODDS_5_2],
+                '10 Odds (until 23 Dec 2026)' => [AccumulatorBundle::TYPE_ODDS_10],
+            ])->map(fn ($types) => [
+                'won' => AccumulatorBundle::whereIn('type', $types)->where('status', AccumulatorBundle::STATUS_WON)->count(),
+                'graded' => AccumulatorBundle::graded()->whereIn('type', $types)->count(),
+            ]),
         ]);
     }
 }

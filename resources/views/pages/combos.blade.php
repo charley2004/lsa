@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Banker 2 Odds & 10 Odds Combos Today | LSA')
-@section('description', "Today's 2 odds and 10 odds combos built from LSA's most likely, price-checked picks. Upcoming slips are for VIP members; every finished combo is graded won or lost in public.")
+@section('title', 'Banker 2 Odds & 5 Odds Combos Today | LSA')
+@section('description', "Today's 2 odds and 5 odds combos built from LSA's most likely, price-checked picks. Upcoming slips are for VIP members; every finished combo is graded won or lost in public.")
 
 @php
     $bundles = $slips->concat(array_filter([$weekendPicks]));
@@ -17,11 +17,11 @@
         <div class="container">
             <div class="page-head__inner">
                 <p class="kicker">Multi-pick combos</p>
-                <h1 class="page-head__title">Banker 2 Odds &amp; 10 Odds</h1>
-                <p class="page-head__lede">Built from today's confident picks with real bookmaker odds, choosing the combination most likely to land together. Every combo is frozen at its first kickoff and graded won or lost, so you can see exactly how they've done.</p>
-                @foreach ([\App\Models\AccumulatorBundle::TYPE_BANKER_2 => 'Banker 2 Odds', \App\Models\AccumulatorBundle::TYPE_ODDS_10 => '10 Odds'] as $t => $name)
-                    @if ($record[$t]['graded'] > 0)
-                        <span class="combo-recordline"><b>{{ $name }}</b> won {{ $record[$t]['won'] }} of {{ $record[$t]['graded'] }}</span>
+                <h1 class="page-head__title">Banker 2 Odds &amp; 5 Odds</h1>
+                <p class="page-head__lede">Our strongest picks go to the Banker, the next strongest to two 5 Odds slips, at real bookmaker odds. No match is on two slips. Every combo is frozen at its first kickoff and graded won or lost, so you can see exactly how they've done.</p>
+                @foreach ($record as $name => $r)
+                    @if ($r['graded'] > 0)
+                        <span class="combo-recordline"><b>{{ $name }}</b> won {{ $r['won'] }} of {{ $r['graded'] }}</span>
                     @endif
                 @endforeach
             </div>
@@ -46,7 +46,7 @@
                 ] : [
                     'placement' => 'combos',
                     'title' => 'To get our daily combos, become a member',
-                    'text' => 'Sign up free, then unlock Banker 2 Odds and 10 Odds before kickoff with VIP: ' . config('lsa.vip_price') . ', or a day pass.',
+                    'text' => 'Sign up free, then unlock Banker 2 Odds and 5 Odds before kickoff with VIP: ' . config('lsa.vip_price') . ', or a day pass.',
                 ])
             @endunless
             @if ($bundles->isEmpty())
@@ -72,7 +72,7 @@
                 <header class="section-head">
                     <p class="kicker">Combo record</p>
                     <h2 class="h2">Every combo, graded.</h2>
-                    <p class="lede">Each Banker 2 Odds and 10 Odds slip is frozen at its first kickoff, then marked won or lost. Nothing is removed.</p>
+                    <p class="lede">Each slip is frozen at its first kickoff, then marked won or lost. Nothing is removed.</p>
                 </header>
                 <div class="rtable-wrap">
                     <table class="rtable">

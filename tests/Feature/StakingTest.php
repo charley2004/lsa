@@ -76,7 +76,7 @@ class StakingTest extends TestCase
 
     public function test_two_five_odds_slips_never_share_a_match_and_both_reach_5(): void
     {
-        $this->picks(18, 1.23); // 1.23^8 = 5.24, so 8 legs each
+        $this->picks(20, 1.23); // 4 for the banker, then 1.23^8 = 5.24, so 8 legs each
         $this->sync();
 
         $fives = $this->slips('odds_5');
@@ -89,19 +89,19 @@ class StakingTest extends TestCase
 
     public function test_too_few_picks_gives_one_slip_or_none(): void
     {
-        $this->picks(7, 1.23); // 4.26
+        $this->picks(11, 1.23); // 4 for the banker, 7 left: 4.26
         $this->sync();
         $this->assertCount(0, $this->slips('odds_5'));
 
-        $this->picks(3, 1.23);
+        $this->picks(1, 1.23);
         $this->sync();
         $this->assertCount(1, $this->slips('odds_5'));
     }
 
-    public function test_only_confident_picks_of_today_from_noon_are_used(): void
+    public function test_only_bookable_picks_of_today_from_noon_are_used(): void
     {
-        $this->picks(20, 1.30, ['verdict' => 'lean']);
-        $this->picks(20, 1.30, ['model_version' => 'v3-wide-test']);
+        $this->picks(20, 1.30, ['verdict' => 'no_confident_pick']);
+        $this->picks(20, 1.30, ['model_version' => 'v3-wide-test', 'market' => '1 to 4 goals in the match']);
         $this->picks(20, 1.30, ['kickoff' => '2026-12-24 10:30:00']); // 11:30 Lagos
         $this->picks(20, 1.30, ['kickoff' => '2026-12-25 15:00:00']);
         $this->picks(20, 1.30, ['odds' => null]);

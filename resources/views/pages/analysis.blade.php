@@ -157,7 +157,7 @@
                     </div>
                 @endif
 
-                @include('partials.member-band', ['placement' => 'analysis', 'kicker' => 'Combos', 'title' => 'Want these joined into one slip?', 'text' => 'Members get our Banker 2 Odds and 10 Odds combos before kickoff. Signing up is free; VIP is ' . config('lsa.vip_price') . ', or a day pass.'])
+                @include('partials.member-band', ['placement' => 'analysis', 'kicker' => 'Combos', 'title' => 'Want these joined into one slip?', 'text' => 'Members get our Banker 2 Odds and 5 Odds combos before kickoff. Signing up is free; VIP is ' . config('lsa.vip_price') . ', or a day pass.'])
 
                 @if ($byDay->count() > 1)
                     <div class="ledger-tools" data-fixture-filters>

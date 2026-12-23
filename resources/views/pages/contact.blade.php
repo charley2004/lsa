@@ -147,7 +147,7 @@
                     ['Do you provide betting tips?', 'No. LSA provides educational football analysis only. We do not offer betting tips, predictions, or gambling advice of any kind.'],
                     ['How often is analysis updated?', 'We update our analysis regularly based on upcoming fixtures and available data. Check the Analysis page for the most current content.'],
                     ['Can I request analysis for specific matches?', 'You can suggest matches through the contact form, but we cannot guarantee coverage of specific fixtures as our schedule depends on various factors.'],
-                    ['Is your content free?', 'Mostly. Match analysis, picks and every result are free, and so is an account. Upcoming combos (Banker 2 Odds and 10 Odds) are for VIP members until they are settled.'],
+                    ['Is your content free?', 'Mostly. Match analysis, picks and every result are free, and so is an account. Upcoming combos (Banker 2 Odds and 5 Odds) are for VIP members until they are settled.'],
                     ['How can I report technical issues?', 'Use the contact form with "Technical support" as the subject, or email us directly with details of the issue.'],
                     ['Do you guarantee analysis accuracy?', 'No. Football is inherently unpredictable and we make no guarantees about outcomes. Our analysis is educational and based on available data.'],
                 ] as $i => [$q, $a])

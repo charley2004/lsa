@@ -42,12 +42,25 @@ class NewMarketPicksTest extends TestCase
         $this->get($p->fixtureUrl())->assertOk()->assertSee('New Market Pick');
     }
 
-    public function test_they_never_enter_the_vip_combos(): void
+    /** Owner, 2026-12-23: they fill the VIP slips on thin days, after every Confident and Lean pick. */
+    public function test_they_only_fill_the_vip_slips_after_the_proven_picks(): void
     {
-        Prediction::factory()->count(6)->create(self::V3 + ['kickoff' => now()->addDay()->setTime(15, 0), 'odds' => 1.3,
-            'predicted_probability' => 0.85]);
+        $at = ['kickoff' => now()->addDay()->setTime(15, 0), 'odds' => 1.3];
+        $new = Prediction::factory()->create(self::V3 + $at + ['market' => 'Over 1.5 goals', 'predicted_probability' => 0.85]);
+        // SportyBet's own markets can't be booked on Paripesa.
+        Prediction::factory()->create(self::V3 + $at + ['market' => '1 to 4 goals in the match', 'predicted_probability' => 0.86]);
+        Prediction::factory()->create(self::V3 + $at + ['market' => 'Draw or over 2.5 goals', 'predicted_probability' => 0.86]);
         app(BundleBuilder::class)->rebuild();
+        $this->assertSame(0, AccumulatorBundle::whereIn('type', AccumulatorBundle::COMBO_TYPES)->count());
 
-        $this->assertSame(0, AccumulatorBundle::where('type', '!=', AccumulatorBundle::TYPE_WEEKEND_PICKS)->count());
+        $lean = Prediction::factory()->create($at + ['verdict' => 'lean', 'model_version' => 'v2-x', 'predicted_probability' => 0.72]);
+        $sure = Prediction::factory()->create($at + ['verdict' => 'confident_pick', 'model_version' => 'v2-x', 'predicted_probability' => 0.76]);
+        app(BundleBuilder::class)->rebuild();
+        $legs = fn () => AccumulatorBundle::where('type', AccumulatorBundle::TYPE_BANKER_2)->sole()->legs->pluck('id')->all();
+        $this->assertEqualsCanonicalizing([$sure->id, $lean->id, $new->id], $legs());
+
+        $more = Prediction::factory()->create($at + ['verdict' => 'lean', 'model_version' => 'v2-x', 'predicted_probability' => 0.70]);
+        app(BundleBuilder::class)->rebuild();
+        $this->assertEqualsCanonicalizing([$sure->id, $lean->id, $more->id], $legs());
     }
 }

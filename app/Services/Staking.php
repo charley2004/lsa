@@ -11,8 +11,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The owner's private staking plan: builds the day's slips from Confident picks,
- * stakes them on paper, settles them, and records the ones the owner really placed.
+ * The owner's private staking plan: builds the day's slips with the same rule as the VIP
+ * slips (BundleBuilder::plan), stakes them on paper, settles them, and records the ones the owner really placed.
  * Runs after every sync. It never contacts a bookmaker: the owner places each bet.
  *
  * Test record: every slip that reached its first kickoff, at the plan's stake and odds.
@@ -22,8 +22,6 @@ use Illuminate\Support\Facades\DB;
  */
 class Staking
 {
-    public const ODDS_5_TARGET = 5.0;
-
     /** Settled Bankers in the test record before the owner reviews the stakes. */
     public const REVIEW_AFTER = 50;
 
@@ -52,13 +50,13 @@ class Staking
     {
         $slips = StakeSlip::with('legs')->whereDate('date', $day->toDateString())->get();
         [$fixed, $loose] = $slips->partition(fn (StakeSlip $s) => $s->locked_at !== null);
-        $pool = $this->builder->pool($day)->reject(fn (Prediction $p) => $p->isNewMarket())->values();
+        $plan = $this->builder->plan($this->builder->pool($day), $fixed);
 
         $wanted = [];
-        if (! $fixed->contains('type', StakeSlip::TYPE_BANKER_2) && $legs = $this->builder->topPicks($pool, BundleBuilder::BANKER_2)) {
-            $wanted[] = [StakeSlip::TYPE_BANKER_2, $legs];
+        if ($plan['banker']) {
+            $wanted[] = [StakeSlip::TYPE_BANKER_2, $plan['banker']];
         }
-        foreach ($this->fives($pool, $fixed->where('type', StakeSlip::TYPE_ODDS_5)) as $legs) {
+        foreach ($plan['fives'] as $legs) {
             $wanted[] = [StakeSlip::TYPE_ODDS_5, $legs];
         }
 
@@ -88,55 +86,13 @@ class Staking
             $number = $taken->contains(fn (StakeSlip $s) => $s->type === $type && $s->slip_number === 1) ? 2 : 1;
             $slip = StakeSlip::create([
                 'date' => $day->toDateString(), 'type' => $type, 'slip_number' => $number,
-                'combined_odds' => round(self::odds($legs), 2), 'stake' => $stake, 'status' => 'pending',
+                'combined_odds' => round(BundleBuilder::odds($legs), 2), 'stake' => $stake, 'status' => 'pending',
             ]);
             foreach ($legs->sortBy('kickoff')->values() as $i => $p) {
                 $slip->legs()->attach($p->id, ['odds' => $p->odds, 'position' => $i]);
             }
             $taken->push($slip);
         }
-    }
-
-    /**
-     * The 5-odds slips still to make: two if the picks allow, else one, else none.
-     *
-     * @return list<Collection<int, Prediction>>
-     */
-    private function fives(Collection $pool, Collection $fixed): array
-    {
-        if ($fixed->count() >= 2) {
-            return [];
-        }
-        $match = fn (Prediction $p) => $p->home . '|' . $p->away;
-        $used = $fixed->flatMap->legs->map($match)->all();
-        $ranked = $pool->reject(fn (Prediction $p) => in_array($match($p), $used, true))
-            ->sortByDesc('predicted_probability')->values();
-
-        if ($fixed->isEmpty() && $pair = $this->deal($ranked, 2)) {
-            return $pair;
-        }
-
-        return $this->deal($ranked, 1) ?? [];
-    }
-
-    /** Likeliest first, each pick to the slip with the lower odds, until every slip reaches 5.00. */
-    private function deal(Collection $ranked, int $count): ?array
-    {
-        $slips = array_map(fn () => collect(), range(1, $count));
-        foreach ($ranked as $p) {
-            $odds = array_map(self::odds(...), $slips);
-            $slips[array_search(min($odds), $odds, true)]->push($p);
-            if (min(array_map(self::odds(...), $slips)) >= self::ODDS_5_TARGET - 1e-9) {
-                return $slips;
-            }
-        }
-
-        return null;
-    }
-
-    private static function odds(Collection $legs): float
-    {
-        return $legs->reduce(fn ($c, Prediction $p) => $c * $p->odds, 1.0);
     }
 
     /** Lost on the first losing leg, won when every leg wins; a void or missing result goes to the owner. */

@@ -99,8 +99,8 @@ class PredictionSyncController extends Controller
             }
         });
 
-        // Rebuilds Banker 2 / 10-Odds Combo / Top Weekend Picks from whatever
-        // confident_pick + odds predictions are now current — runs on every
+        // Rebuilds Banker 2 / 5 Odds / Top Weekend Picks from whatever
+        // priced predictions are now current — runs on every
         // sync so the bundles never need a separate manual trigger. Outside
         // the transaction above: it only reads already-committed predictions
         // and writes its own tables, so it doesn't need to share that

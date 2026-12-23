@@ -25,7 +25,7 @@
                     <p class="auth__side-title">What members get</p>
                     <ul class="checks">
                         <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span><b>Free account:</b> our single picks with odds, and every past result.</span></li>
-                        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span><b>VIP:</b> Banker 2 Odds and 10 Odds before kickoff, {{ config('lsa.vip_price') }}.</span></li>
+                        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span><b>VIP:</b> Banker 2 Odds and 5 Odds before kickoff, {{ config('lsa.vip_price') }}.</span></li>
                     </ul>
                     @include('partials.banker-proof')
                 </div>

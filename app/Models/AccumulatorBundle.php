@@ -19,7 +19,15 @@ class AccumulatorBundle extends Model
 
     public const TYPE_BANKER_2 = 'banker_2';
 
+    public const TYPE_ODDS_5_1 = 'odds_5_1';
+
+    public const TYPE_ODDS_5_2 = 'odds_5_2';
+
+    /** Replaced by the two 5 Odds slips on 2026-12-23; its past slips stay on the record. */
     public const TYPE_ODDS_10 = 'odds_10';
+
+    /** The VIP slips, in the order they are shown. */
+    public const COMBO_TYPES = [self::TYPE_BANKER_2, self::TYPE_ODDS_5_1, self::TYPE_ODDS_5_2, self::TYPE_ODDS_10];
 
     public const TYPE_WEEKEND_PICKS = 'weekend_picks';
 
@@ -44,15 +52,15 @@ class AccumulatorBundle extends Model
     }
 
     /**
-     * The 2 and 10 odds slips to show: today's first, then tomorrow's; 2 odds before 10 odds.
+     * The VIP slips to show: today's first, then tomorrow's; 2 odds, then the 5 odds.
      *
      * @param  \Illuminate\Support\Collection<int, self>  $bundles
      */
     public static function comboSlips($bundles)
     {
-        return $bundles->whereIn('type', [self::TYPE_BANKER_2, self::TYPE_ODDS_10])
+        return $bundles->whereIn('type', self::COMBO_TYPES)
             ->filter(fn (self $b) => self::meetsRule($b->type, $b->combined_odds, $b->legs->count()))
-            ->sortBy(fn (self $b) => [$b->date->toDateString(), $b->type === self::TYPE_BANKER_2 ? 0 : 1])
+            ->sortBy(fn (self $b) => [$b->date->toDateString(), array_search($b->type, self::COMBO_TYPES, true)])
             ->values();
     }
 
@@ -76,12 +84,13 @@ class AccumulatorBundle extends Model
                 ->where(fn (Builder $b) => $b->where('type', self::TYPE_BANKER_2)
                     ->has('legs', '>=', \App\Services\BundleBuilder::BANKER_2['min_legs'])
                     ->has('legs', '<=', \App\Services\BundleBuilder::BANKER_2['max_legs']))
+                ->orWhereIn('type', [self::TYPE_ODDS_5_1, self::TYPE_ODDS_5_2])
                 ->orWhere(fn (Builder $b) => $b->where('type', self::TYPE_ODDS_10)
                     ->where('combined_odds', '>=', \App\Services\BundleBuilder::ODDS_10['low'] - 0.005)))
             ->orderByDesc('date');
     }
 
-    /** Does a slip of this type meet the current rule (at least 2.00 / 10.00 odds)? */
+    /** Does a slip of this type meet the current rule (legs and odds)? */
     public static function meetsRule(string $type, ?float $odds, ?int $legs = null): bool
     {
         $rule = \App\Services\BundleBuilder::RULES[$type] ?? null;
@@ -99,6 +108,8 @@ class AccumulatorBundle extends Model
     {
         return match ($this->type) {
             self::TYPE_BANKER_2 => 'Banker 2 Odds',
+            self::TYPE_ODDS_5_1 => '5 Odds, slip 1',
+            self::TYPE_ODDS_5_2 => '5 Odds, slip 2',
             self::TYPE_ODDS_10 => '10 Odds',
             self::TYPE_WEEKEND_PICKS => 'Top Weekend Picks',
             default => $this->type,
@@ -108,7 +119,8 @@ class AccumulatorBundle extends Model
     public function strapline(): string
     {
         return match ($this->type) {
-            self::TYPE_BANKER_2 => "Today's 3 or 4 most likely picks by model probability, combined (usually about 2.00 odds).",
+            self::TYPE_BANKER_2 => "Today's 3 or 4 strongest picks, combined (usually about 2.00 odds).",
+            self::TYPE_ODDS_5_1, self::TYPE_ODDS_5_2 => "The next strongest picks, joined to at least 5.00 odds. No match is on two slips.",
             self::TYPE_ODDS_10 => "Today's confident picks combined to at least 10.00 odds, choosing the combination most likely to land together.",
             self::TYPE_WEEKEND_PICKS => "The strongest individual reads across this weekend's fixtures.",
             default => '',

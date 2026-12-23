@@ -141,30 +141,51 @@ class BundleBuilderTest extends TestCase
         $this->assertNull($this->bundle(AccumulatorBundle::TYPE_BANKER_2));
     }
 
-    /* ------------------------------------------------ 10 Odds */
+    /* ------------------------------------------------ 2, 5, 5 (owner, 2026-12-23) */
 
-    public function test_10_odds_is_built_from_a_short_priced_slate(): void
+    public function test_banker_then_two_5_odds_and_no_match_twice(): void
     {
-        // 17 picks at 1.15-1.37 (like the real 22 Nov slate)
-        foreach ([1.15, 1.16, 1.20, 1.20, 1.20, 1.22, 1.22, 1.23, 1.24, 1.25, 1.25, 1.26, 1.26, 1.27, 1.35, 1.37, 1.77] as $i => $o) {
-            $this->pick(['odds' => $o, 'predicted_probability' => 0.88 - $i * 0.01]);
+        foreach (range(1, 21) as $i) {
+            $this->pick(['odds' => 1.25, 'predicted_probability' => 0.95 - $i * 0.01]);
         }
         $this->rebuild();
 
-        $b = $this->bundle(AccumulatorBundle::TYPE_ODDS_10);
-        $this->assertNotNull($b, '10 Odds should be built');
-        $this->assertGreaterThanOrEqual(10.0, $b->combined_odds);
-        $this->assertLessThanOrEqual(15.0, $b->combined_odds);
-        $this->assertLessThanOrEqual(12, $b->legs->count());
+        $slips = collect([AccumulatorBundle::TYPE_BANKER_2, AccumulatorBundle::TYPE_ODDS_5_1, AccumulatorBundle::TYPE_ODDS_5_2])->map(fn ($t) => $this->bundle($t));
+        $this->assertSame([4, 8, 8], $slips->map(fn ($b) => $b->legs->count())->all()); // 1.25^8 = 5.96
+        $this->assertCount(20, $slips->flatMap(fn ($b) => $b->legs->pluck('id'))->unique());
+        $this->assertGreaterThan($slips[1]->legs->max('predicted_probability'), $slips[0]->legs->min('predicted_probability'));
+        $this->assertNull($this->bundle(AccumulatorBundle::TYPE_ODDS_10));
+
+        $this->get(route('combos'))->assertOk()->assertSeeInOrder(['Banker 2 Odds', '5 Odds, slip 1', '5 Odds, slip 2']);
     }
 
-    public function test_10_odds_not_built_when_slate_cannot_reach_the_band(): void
+    public function test_no_5_odds_slip_when_the_games_left_cannot_reach_it(): void
     {
-        foreach ([1.2, 1.3, 1.1] as $o) {
-            $this->pick(['odds' => $o]);
+        foreach (range(1, 8) as $i) {
+            $this->pick(['odds' => 1.3, 'predicted_probability' => 0.9 - $i * 0.01]); // 3 for the banker, 1.3^5 = 3.7 left
         }
         $this->rebuild();
-        $this->assertNull($this->bundle(AccumulatorBundle::TYPE_ODDS_10));
+        $this->assertNotNull($this->bundle(AccumulatorBundle::TYPE_BANKER_2));
+        $this->assertNull($this->bundle(AccumulatorBundle::TYPE_ODDS_5_1));
+    }
+
+    public function test_a_started_5_odds_slip_stays_and_the_rest_avoid_its_games(): void
+    {
+        foreach (range(1, 12) as $i) {
+            $this->pick(['odds' => 1.25, 'predicted_probability' => 0.95 - $i * 0.01]);
+        }
+        $this->rebuild();
+        $five = $this->bundle(AccumulatorBundle::TYPE_ODDS_5_1);
+        $five->legs->first()->update(['kickoff' => now()->subMinute()]);
+        foreach (range(1, 12) as $i) {
+            $this->pick(['odds' => 1.25, 'predicted_probability' => 0.99]);
+        }
+        $this->rebuild();
+
+        $this->assertSame($five->id, $this->bundle(AccumulatorBundle::TYPE_ODDS_5_1)->id);
+        $other = $this->bundle(AccumulatorBundle::TYPE_ODDS_5_2);
+        $this->assertNotNull($other);
+        $this->assertEmpty($other->legs->pluck('id')->intersect($five->legs->pluck('id')));
     }
 
     /* ------------------------------------------------ locking and grading */

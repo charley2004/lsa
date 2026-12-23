@@ -21,8 +21,9 @@ use Illuminate\Support\Collection;
  *   Market picks, each by probability. The last two only fill the gaps.
  *
  * Locking and grading
- *   A slip is rebuilt freely until its first leg kicks off; from then on it is
- *   frozen (locked_at) so the published slip never changes mid-day. After every
+ *   A slip is rebuilt freely until 11:45 on its day, when the bot sends it to VIP
+ *   (owner, 2026-12-23), or its first kickoff. From then on it is frozen
+ *   (locked_at). A slip that was still missing can be made later. After every
  *   sync, pending slips are graded: lost as soon as any leg fails, won when
  *   every leg has landed. Nothing is padded: too few picks, no slip that day.
  */
@@ -50,6 +51,9 @@ class BundleBuilder
     // The slips go to VIP and are booked at 09:00 Lagos (owner: 12:00 at the earliest): a leg that kicks off before then
     // (weekend J-League games at 05:00-08:00) put the slip "In play" before it could be booked.
     public const FIRST_KICKOFF = '12:00';
+
+    /** Lagos time the day's slips stop changing. Keep equal to the Operator bot's VIP_POST_AT. */
+    public const LOCK_AT = '11:45';
 
     public function rebuild(): void
     {
@@ -149,15 +153,20 @@ class BundleBuilder
         return $legs->reduce(fn ($c, Prediction $p) => $c * $p->odds, 1.0);
     }
 
+    public static function lockTimePassed(Carbon $day): bool
+    {
+        return Carbon::parse($day->toDateString() . ' ' . self::LOCK_AT, Prediction::displayTimezone())->lte(now());
+    }
+
     private function buildSlips(Carbon $day): void
     {
         $fives = [AccumulatorBundle::TYPE_ODDS_5_1, AccumulatorBundle::TYPE_ODDS_5_2];
         [$fixed, $loose] = AccumulatorBundle::with('legs')->whereDate('date', $day->toDateString())
             ->whereIn('type', AccumulatorBundle::COMBO_TYPES)->get()
-            // A slip that doesn't meet its own rule is never frozen or graded; once a leg has
-            // kicked off, a good one never changes.
+            // A slip that doesn't meet its own rule is never frozen or graded; from
+            // LOCK_AT or its first kickoff, a good one never changes.
             ->partition(fn (AccumulatorBundle $b) => AccumulatorBundle::meetsRule($b->type, $b->combined_odds, $b->legs->count())
-                && ($b->locked_at || $b->legs->contains(fn ($p) => $p->kickoff && $p->kickoff->lte(now()))));
+                && ($b->locked_at || self::lockTimePassed($day) || $b->legs->contains(fn ($p) => $p->kickoff && $p->kickoff->lte(now()))));
         $fixed->whereNull('locked_at')->each->update(['locked_at' => now()]);
         $loose->each->delete();
 

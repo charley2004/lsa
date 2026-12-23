@@ -72,7 +72,7 @@
                 <header class="section-head">
                     <p class="kicker">Combo record</p>
                     <h2 class="h2">Every combo, graded.</h2>
-                    <p class="lede">Each slip is frozen at its first kickoff, then marked won or lost. Nothing is removed.</p>
+                    <p class="lede">Each slip is frozen by its first kickoff, then marked won or lost. Nothing is removed.</p>
                 </header>
                 <div class="rtable-wrap">
                     <table class="rtable">

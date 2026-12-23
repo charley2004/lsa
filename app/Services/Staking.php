@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  * slips (BundleBuilder::plan), stakes them on paper, settles them, and records the ones the owner really placed.
  * Runs after every sync. It never contacts a bookmaker: the owner places each bet.
  *
- * Test record: every slip that reached its first kickoff, at the plan's stake and odds.
+ * Test record: every slip that reached its lock (11:45, as the VIP slips), at the plan's stake and odds.
  * Real record: only slips marked as placed, at the owner's actual stake and odds.
  * The daily limit and "Stop everything" cover both. The pause level and the bank check
  * guard real money only, so a bad run can't cut the test record short.
@@ -34,7 +34,7 @@ class Staking
             $today = Carbon::today(Prediction::displayTimezone());
 
             StakeSlip::with('legs')->whereNull('locked_at')->get()
-                ->filter(fn (StakeSlip $s) => $s->hasStarted())
+                ->filter(fn (StakeSlip $s) => $s->hasStarted() || BundleBuilder::lockTimePassed($s->date))
                 ->each(fn (StakeSlip $s) => $s->update(['locked_at' => now()]));
 
             if ($settings->enabled) {

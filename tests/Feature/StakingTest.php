@@ -157,6 +157,35 @@ class StakingTest extends TestCase
         $this->assertEmpty($fives[0]->legs->pluck('id')->intersect($fives[1]->legs->pluck('id')));
     }
 
+    public function test_from_11_45_vip_and_staking_slips_stay_the_same_whatever_a_scan_adds(): void
+    {
+        $sync = function () {
+            app(\App\Services\BundleBuilder::class)->rebuild();
+            $this->sync();
+        };
+        $vip = fn () => AccumulatorBundle::with('legs')->where('type', 'banker_2')->whereDate('date', '2026-12-24')->sole()->legs->pluck('id')->sort()->values()->all();
+        $mine = fn () => $this->slips('banker_2')->sole()->legs->pluck('id')->sort()->values()->all();
+        $this->picks(3, 1.30);
+        $sync();
+
+        Carbon::setTestNow('2026-12-24 10:44:00'); // 11:44 Lagos: still open
+        $better = $this->picks(1, 1.30, ['predicted_probability' => 0.98]);
+        $sync();
+        $sent = $vip();
+        $this->assertContains($better[0]->id, $sent);
+        $this->assertSame($sent, $mine());
+
+        Carbon::setTestNow('2026-12-24 10:45:00');
+        $this->picks(12, 1.30, ['predicted_probability' => 0.99]);
+        $sync();
+        $this->assertSame($sent, $vip());
+        $this->assertSame($sent, $mine());
+        $this->assertCount(1, $this->slips('odds_5')); // a slip that was missing can still come
+
+        app(Staking::class)->markPlaced($this->slips('banker_2')->sole()->id, 2.1, 5000); // locked, not started: can be placed
+        $this->assertNotNull($this->slips('banker_2')->sole()->placed_at);
+    }
+
     /* ---------------------------------------------------------------- settling */
 
     public function test_one_lost_leg_loses_and_all_won_wins(): void

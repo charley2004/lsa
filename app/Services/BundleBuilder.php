@@ -65,7 +65,7 @@ class BundleBuilder
     }
 
     /** Today's open, priced confident picks; the best market per fixture. */
-    private function pool(Carbon $day): Collection
+    public function pool(Carbon $day): Collection
     {
         return Prediction::query()
             ->open()

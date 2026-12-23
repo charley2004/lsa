@@ -25,6 +25,9 @@ PHP="${PHP:-$(command -v php)}"
 COMPOSER="${COMPOSER:-$(command -v composer || true)}"
 FORCE="${1:-}"
 
+# Owner's staking messages (09:00 slips, daily summary). Prints nothing unless sending fails.
+"$PHP" artisan lsa:staking-messages || true
+
 git fetch --quiet origin main
 LOCAL="$(git rev-parse HEAD)"
 REMOTE="$(git rev-parse origin/main)"

@@ -7,6 +7,8 @@
 | Deploy new code to the website | Server cron (`deploy.sh`) | every 5 min (only acts when GitHub has new commits) | **one-time, below** |
 | Database backup before every migration | Server, inside `deploy.sh` | each deploy, keeps last 10 | none |
 | Tell search engines about new/changed match pages | Website, on every sync (IndexNow) | every sync | none |
+| Owner's private staking slips, results and records (/admin/staking) | Website, on every sync (`App\Services\Staking`) | every sync | none |
+| Telegram: slips from 09:00, summary after the last result | Server, inside `deploy.sh` (`lsa:staking-messages`) | checked every 5 min | set `LSA_STAKING_BOT_TOKEN` and `LSA_STAKING_CHAT_ID` in the server's `.env`, then `bash deploy.sh --force` |
 | Google discovery | Sitemap with per-page `lastmod` | continuous | submit the sitemap once in Search Console |
 
 ## One-time: server auto-deploy

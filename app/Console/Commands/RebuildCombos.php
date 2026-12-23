@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Http\Middleware\CachePublicPage;
 use App\Models\AccumulatorBundle;
 use App\Services\BundleBuilder;
+use App\Services\Staking;
 use Illuminate\Console\Command;
 
 /**
@@ -21,6 +22,7 @@ class RebuildCombos extends Command
     public function handle(BundleBuilder $builder): int
     {
         $builder->rebuild();
+        rescue(fn () => app(Staking::class)->run());
         CachePublicPage::flush();
 
         foreach (AccumulatorBundle::with('legs')->upcoming()->whereIn('type', [AccumulatorBundle::TYPE_BANKER_2, AccumulatorBundle::TYPE_ODDS_10])->get() as $b) {

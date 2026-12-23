@@ -23,6 +23,10 @@ return [
     // to get the full slips. Unset = nobody gets them. Keep it secret (same value in the Worker).
     'operator_key' => env('LSA_OPERATOR_KEY'),
 
+    // Private staking messages to the owner (lsa:staking-messages). Unset = none are sent.
+    'staking_bot_token' => env('LSA_STAKING_BOT_TOKEN'),
+    'staking_chat_id' => env('LSA_STAKING_CHAT_ID'),
+
     'telegram_url' => env('LSA_TELEGRAM_URL', 'https://t.me/+8Khvrbv71dZkNTc0'),
     // Full-page cache for public pages (App\Http\Middleware\CachePublicPage).
     // Uses the file store so a cache hit never touches the database.

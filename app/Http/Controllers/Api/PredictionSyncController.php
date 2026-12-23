@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Prediction;
 use App\Services\BundleBuilder;
 use App\Services\IndexNow;
+use App\Services\Staking;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +34,7 @@ class PredictionSyncController extends Controller
             'predictions.*.market' => 'required|string',
             'predictions.*.predicted_probability' => 'required|numeric',
             'predictions.*.odds' => 'nullable|numeric',
+            'predictions.*.odds_latest' => 'nullable|numeric',
             'predictions.*.verdict' => 'required|in:confident_pick,lean,no_confident_pick',
             'predictions.*.conviction' => 'nullable|numeric',
             'predictions.*.skill' => 'nullable|numeric',
@@ -85,7 +87,8 @@ class PredictionSyncController extends Controller
                 if ($prediction) {
                     $prediction->update($row);
                     $updated++;
-                    if ($prediction->wasChanged()) {
+                    // odds_latest moves on every scan and isn't shown on the page, so it's no reason to ping search engines
+                    if (array_diff(array_keys($prediction->getChanges()), ['odds_latest', 'updated_at'])) {
                         $changedUrls[] = $prediction->fixtureUrl();
                     }
                 } else {
@@ -103,6 +106,9 @@ class PredictionSyncController extends Controller
         // and writes its own tables, so it doesn't need to share that
         // transaction's atomicity.
         app(BundleBuilder::class)->rebuild();
+
+        // The owner's private staking record. A fault here must not fail the site's sync.
+        rescue(fn () => app(Staking::class)->run());
 
         // New or settled fixtures must show up now, not after the page-cache TTL.
         \App\Http\Middleware\CachePublicPage::flush();

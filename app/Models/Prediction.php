@@ -11,7 +11,7 @@ class Prediction extends Model
     use HasFactory;
 
     protected $fillable = [
-        'logged_at', 'home', 'away', 'kickoff', 'market', 'predicted_probability', 'odds',
+        'logged_at', 'home', 'away', 'kickoff', 'market', 'predicted_probability', 'odds', 'odds_latest',
         'verdict', 'conviction', 'skill', 'source',
         'settled_at', 'home_goals', 'away_goals',
         'home_corners', 'away_corners', 'home_cards', 'away_cards', 'hit',
@@ -25,6 +25,7 @@ class Prediction extends Model
         'predicted_probability' => 'float',
         'prob_market' => 'float',
         'odds' => 'float',
+        'odds_latest' => 'float',
         'conviction' => 'float',
         'skill' => 'float',
         'xg_home' => 'float',

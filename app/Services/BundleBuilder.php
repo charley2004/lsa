@@ -109,11 +109,11 @@ class BundleBuilder
         return $p->odds_latest > $p->odds * 1.10;
     }
 
-    /** A new market Paripesa also offers: over/under (also as "0 to 4 goals"), team to score, win or draw, one-goal start. "1 to 4 goals" and the like are SportyBet's own. */
+    /** A new market Paripesa also offers: over/under (also as "0 to 4 goals"), team to score, win, win or draw, one-goal start. "1 to 4 goals" and the like are SportyBet's own. */
     private static function bookable(string $market): bool
     {
         return preg_match('/^(0 to \d|\d or more) goals in the match$| win, draw or lose by one$/i', $market)
-            || preg_match('/(^| )(over|under) \d\.5 goals$| to score$| win or draw$|^Either team to win/i', $market)
+            || preg_match('/(^| )(over|under) \d\.5 goals$| to score$| win$| win or draw$|^Either team to win/i', $market)
             && ! preg_match('/ (or|and) (?!draw$)/', $market);
     }
 

@@ -141,6 +141,17 @@ class BundleBuilderTest extends TestCase
         $this->assertNull($this->bundle(AccumulatorBundle::TYPE_BANKER_2));
     }
 
+    public function test_slips_borrow_a_plain_win_but_not_a_win_or_goals_bet(): void
+    {
+        $v3 = ['model_version' => 'v3-wide-test', 'verdict' => 'lean', 'odds' => 1.30];
+        foreach (range(1, 3) as $i) {
+            $this->pick($v3 + ['market' => 'Arsenal win or over 2.5 goals', 'predicted_probability' => 0.90]);
+            $this->pick($v3 + ['market' => 'Home win', 'predicted_probability' => 0.75]);
+        }
+        $this->rebuild();
+        $this->assertSame(['Home win'], $this->bundle(AccumulatorBundle::TYPE_BANKER_2)->legs->pluck('market')->unique()->values()->all());
+    }
+
     /* ------------------------------------------------ 2, 5, 5 (owner, 2026-12-23) */
 
     public function test_banker_then_two_5_odds_and_no_match_twice(): void

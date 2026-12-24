@@ -160,8 +160,8 @@ class Prediction extends Model
 
     /**
      * Engine v3 picks: other goals markets and leagues we hold no history for, priced from the
-     * bookmaker's odds. Published at 80%+ while still on trial, so their record is kept apart
-     * from the current model's (owner, 2026-12-23).
+     * bookmaker's odds. The likeliest of each match is published (80%+ only before
+     * 2026-12-24) while still on trial, so their record is kept apart from the current model's (owner).
      */
     public function scopeNewMarkets(Builder $query): Builder
     {

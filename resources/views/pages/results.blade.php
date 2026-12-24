@@ -211,7 +211,7 @@
             <header class="section-head">
                 <p class="kicker">On trial</p>
                 <h2 class="h2">New market picks</h2>
-                <p class="lede">More goals markets and more leagues, published only at an 80% chance or higher. That chance is worked out from the bookmaker's own odds, not from our team history. They are still on trial, so they are scored here and not in the record above.</p>
+                <p class="lede">More goals markets and more leagues: the likeliest pick of each match, at a 70% chance or higher (80% or higher before 24 December 2026). That chance is worked out from the bookmaker's own odds, not from our team history. They are still on trial, so they are scored here and not in the record above.</p>
             </header>
             <dl class="facts" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));row-gap:20px">
                 <div><dt>Settled picks</dt><dd class="num">{{ $newPerf['n'] }}</dd></div>

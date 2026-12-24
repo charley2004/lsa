@@ -63,4 +63,12 @@ class NewMarketPicksTest extends TestCase
         app(BundleBuilder::class)->rebuild();
         $this->assertEqualsCanonicalizing([$sure->id, $lean->id, $more->id], $legs());
     }
+
+    public function test_slips_do_not_borrow_new_market_picks_below_80_percent(): void
+    {
+        Prediction::factory()->count(6)->create(self::V3 + ['kickoff' => now()->addDay()->setTime(15, 0), 'odds' => 1.3,
+            'market' => 'Over 1.5 goals', 'predicted_probability' => 0.79]);
+
+        $this->assertCount(0, app(BundleBuilder::class)->pool(now()->addDay()));
+    }
 }

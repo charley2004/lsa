@@ -48,6 +48,9 @@ class BundleBuilder
     /** Fill thin days with New Market picks. For a while only (owner, 2026-12-23): false = Confident and Lean alone. */
     private const BORROW_NEW_MARKETS = true;
 
+    /** The site shows every New Market pick since 2026-12-24; paid slips still borrow only the 80%+ ones. */
+    private const BORROW_MIN_PROBABILITY = 0.80;
+
     // The slips go to VIP and are booked at 09:00 Lagos (owner: 12:00 at the earliest): a leg that kicks off before then
     // (weekend J-League games at 05:00-08:00) put the slip "In play" before it could be booked.
     public const FIRST_KICKOFF = '12:00';
@@ -85,7 +88,7 @@ class BundleBuilder
             ->get()
             // One leg per fixture: two markets from one match aren't two
             // independent reads. Keep that fixture's most likely market.
-            ->filter(fn (Prediction $p) => ! $p->isNewMarket() || (self::BORROW_NEW_MARKETS && self::bookable($p->market)))
+            ->filter(fn (Prediction $p) => ! $p->isNewMarket() || (self::BORROW_NEW_MARKETS && $p->predicted_probability >= self::BORROW_MIN_PROBABILITY && self::bookable($p->market)))
             ->sortBy([fn ($a, $b) => self::rank($a) <=> self::rank($b)])
             ->unique(self::match(...))
             ->values();

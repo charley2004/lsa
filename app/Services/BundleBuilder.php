@@ -45,11 +45,9 @@ class BundleBuilder
     // Not built since 2026-12-23 (two 5 Odds slips instead); kept so its public record stays.
     public const ODDS_10 = ['min_legs' => 3, 'max_legs' => 12, 'low' => 10.0, 'high' => 15.0, 'target' => 10.0];
 
-    /** Fill thin days with New Market picks. For a while only (owner, 2026-12-23): false = Confident and Lean alone. */
+    /** Fill thin days with New Market picks, whatever their chance: members pay for a slip every day (owner, 2026-12-24).
+     *  For a while only: false = Confident and Lean alone. */
     private const BORROW_NEW_MARKETS = true;
-
-    /** The site shows every New Market pick since 2026-12-24; paid slips still borrow only the 80%+ ones. */
-    private const BORROW_MIN_PROBABILITY = 0.80;
 
     // The slips go to VIP and are booked at 09:00 Lagos (owner: 12:00 at the earliest): a leg that kicks off before then
     // (weekend J-League games at 05:00-08:00) put the slip "In play" before it could be booked.
@@ -88,7 +86,7 @@ class BundleBuilder
             ->get()
             // One leg per fixture: two markets from one match aren't two
             // independent reads. Keep that fixture's most likely market.
-            ->filter(fn (Prediction $p) => ! $p->isNewMarket() || (self::BORROW_NEW_MARKETS && $p->predicted_probability >= self::BORROW_MIN_PROBABILITY && self::bookable($p->market)))
+            ->filter(fn (Prediction $p) => ! $p->isNewMarket() || (self::BORROW_NEW_MARKETS && self::bookable($p->market) && ! self::drifted($p)))
             ->sortBy([fn ($a, $b) => self::rank($a) <=> self::rank($b)])
             ->unique(self::match(...))
             ->values();
@@ -105,10 +103,17 @@ class BundleBuilder
         return $p->home . '|' . $p->away;
     }
 
-    /** A new market Paripesa also offers: plain over/under, team to score, win or draw. "1 to 4 goals" and the like are SportyBet's own. */
+    /** A New Market chance is the bookmaker's own price, so a price that rose 10% means the pick got weaker since the scan. */
+    private static function drifted(Prediction $p): bool
+    {
+        return $p->odds_latest > $p->odds * 1.10;
+    }
+
+    /** A new market Paripesa also offers: over/under (also as "0 to 4 goals"), team to score, win or draw, one-goal start. "1 to 4 goals" and the like are SportyBet's own. */
     private static function bookable(string $market): bool
     {
-        return preg_match('/(^| )(over|under) \d\.5 goals$| to score$| win or draw$|^Either team to win/i', $market)
+        return preg_match('/^(0 to \d|\d or more) goals in the match$| win, draw or lose by one$/i', $market)
+            || preg_match('/(^| )(over|under) \d\.5 goals$| to score$| win or draw$|^Either team to win/i', $market)
             && ! preg_match('/ (or|and) (?!draw$)/', $market);
     }
 

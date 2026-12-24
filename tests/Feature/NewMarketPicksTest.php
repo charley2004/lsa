@@ -64,11 +64,21 @@ class NewMarketPicksTest extends TestCase
         $this->assertEqualsCanonicalizing([$sure->id, $lean->id, $more->id], $legs());
     }
 
-    public function test_slips_do_not_borrow_new_market_picks_below_80_percent(): void
+    /** Owner, 2026-12-24: members pay for a slip every day, so a day of New Market picks alone fills it, strongest first. */
+    public function test_a_day_with_only_new_market_picks_still_gets_a_slip(): void
     {
-        Prediction::factory()->count(6)->create(self::V3 + ['kickoff' => now()->addDay()->setTime(15, 0), 'odds' => 1.3,
-            'market' => 'Over 1.5 goals', 'predicted_probability' => 0.79]);
+        $markets = ['Over 1.5 goals', '0 to 4 goals in the match', 'AEK win, draw or lose by one', 'AEK to score', 'Not exactly 3 goals', 'AEK win or under 2.5 goals'];
+        foreach ($markets as $i => $market) {
+            Prediction::factory()->create(self::V3 + ['kickoff' => now()->addDay()->setTime(15, 0), 'odds' => 1.3,
+                'market' => $market, 'predicted_probability' => 0.76 - $i / 100]);
+        }
+        // SportyBet now rates this one much less likely than when we picked it.
+        Prediction::factory()->create(self::V3 + ['kickoff' => now()->addDay()->setTime(15, 0), 'odds' => 1.25, 'odds_latest' => 1.56,
+            'market' => 'Under 5.5 goals', 'predicted_probability' => 0.79]);
+        app(BundleBuilder::class)->rebuild();
 
-        $this->assertCount(0, app(BundleBuilder::class)->pool(now()->addDay()));
+        $legs = AccumulatorBundle::where('type', AccumulatorBundle::TYPE_BANKER_2)->sole()->legs;
+        $this->assertEqualsCanonicalizing(array_slice($markets, 0, 3), $legs->pluck('market')->all());
+        $this->assertCount(4, app(BundleBuilder::class)->pool(now()->addDay())); // the last two aren't on Paripesa
     }
 }

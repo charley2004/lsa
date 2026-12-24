@@ -42,6 +42,16 @@ class NewMarketPicksTest extends TestCase
         $this->get($p->fixtureUrl())->assertOk()->assertSee('New Market Pick');
     }
 
+    public function test_a_withdrawn_pick_leaves_the_site(): void
+    {
+        $p = Prediction::factory()->create(self::V3 + ['kickoff' => now()->addDay()->setTime(15, 0), 'market' => 'Not exactly 1 goal']);
+        $day = route('analysis.day', $p->localKickoff()->toDateString());
+        $this->get($day)->assertOk()->assertSee('Not exactly 1 goal');
+        $p->update(['verdict' => 'no_confident_pick']);
+        $this->assertSame(0, Prediction::upcoming()->count());
+        $this->get($day)->assertNotFound();
+    }
+
     /** Owner, 2026-12-23: they fill the VIP slips on thin days, after every Confident and Lean pick. */
     public function test_they_only_fill_the_vip_slips_after_the_proven_picks(): void
     {

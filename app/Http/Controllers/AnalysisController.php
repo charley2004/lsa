@@ -51,6 +51,7 @@ class AnalysisController extends Controller
         $rows = Prediction::query()
             ->whereNotNull('slug')
             ->onLocalDay($date)
+            ->where('verdict', '!=', 'no_confident_pick')
             ->notVipLocked()
             ->orderBy('kickoff')
             ->orderByDesc('predicted_probability')

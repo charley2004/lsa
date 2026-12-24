@@ -216,6 +216,7 @@ class Prediction extends Model
     public function scopeUpcoming(Builder $query): Builder
     {
         return $query->open()
+            ->where('verdict', '!=', 'no_confident_pick')   // withdrawn before kickoff
             ->where(fn (Builder $q) => $q->whereNull('kickoff')->orWhere('kickoff', '>=', now()))
             ->orderBy('kickoff');
     }

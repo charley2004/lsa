@@ -270,12 +270,13 @@ class BundleBuilder
     /**
      * Lost as soon as any leg fails; won when every leg has landed. A leg
      * settled without a grade (postponed/void) drops out, as at a bookmaker.
+     * Lost slips are looked at again: a leg's wrong result can be corrected later.
      */
     public function gradePending(): void
     {
         AccumulatorBundle::with('legs')
             ->whereIn('type', AccumulatorBundle::COMBO_TYPES)
-            ->where('status', AccumulatorBundle::STATUS_PENDING)
+            ->whereIn('status', [AccumulatorBundle::STATUS_PENDING, AccumulatorBundle::STATUS_LOST])
             ->get()
             ->filter(fn (AccumulatorBundle $b) => AccumulatorBundle::meetsRule($b->type, $b->combined_odds, $b->legs->count()))
             ->each(function (AccumulatorBundle $b) {
@@ -290,7 +291,7 @@ class BundleBuilder
                     $graded = $legs->filter(fn ($p) => $p->hit !== null);
                     $status = $graded->isEmpty() ? AccumulatorBundle::STATUS_VOID : AccumulatorBundle::STATUS_WON;
                 }
-                if ($status) {
+                if ($status && $status !== $b->status) {
                     $b->update(['status' => $status, 'settled_at' => now(), 'locked_at' => $b->locked_at ?? now()]);
                 }
             });

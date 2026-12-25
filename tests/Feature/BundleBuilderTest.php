@@ -242,6 +242,23 @@ class BundleBuilderTest extends TestCase
         $this->assertSame(AccumulatorBundle::STATUS_LOST, $this->bundle(AccumulatorBundle::TYPE_BANKER_2)->status);
     }
 
+    public function test_a_lost_combo_turns_won_when_the_wrong_result_is_corrected(): void
+    {
+        $legs = $this->threePicks();
+        $this->rebuild();
+        Carbon::setTestNow(now()->addHours(6));
+        foreach ($legs as $i => $p) {
+            $p->update(['settled_at' => now(), 'hit' => $i > 0]);
+        }
+        $this->rebuild();
+        $this->rebuild();
+        $this->assertSame(AccumulatorBundle::STATUS_LOST, $this->bundle(AccumulatorBundle::TYPE_BANKER_2)->status);
+
+        $legs[0]->update(['hit' => true]);
+        $this->rebuild();
+        $this->assertSame(AccumulatorBundle::STATUS_WON, $this->bundle(AccumulatorBundle::TYPE_BANKER_2)->status);
+    }
+
     public function test_rebuild_is_idempotent(): void
     {
         $this->threePicks();

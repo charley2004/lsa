@@ -95,15 +95,18 @@ class Staking
         }
     }
 
-    /** Lost on the first losing leg, won when every leg wins; a void or missing result goes to the owner. */
+    /** Lost on the first losing leg, won when every leg wins; a void or missing result goes to the owner.
+     *  A lost slip changes only when a corrected result means every leg won. */
     private function settle(): void
     {
-        foreach (StakeSlip::with('legs')->whereIn('status', ['pending', 'review'])->whereNotNull('locked_at')->get() as $slip) {
+        foreach (StakeSlip::with('legs')->whereIn('status', ['pending', 'review', 'lost'])->whereNotNull('locked_at')->get() as $slip) {
             $open = $slip->legs->whereNull('settled_at');
             if ($slip->legs->contains(fn (Prediction $p) => $p->settled_at && $p->hit === false)) {
-                $this->finish($slip, 'lost');
+                $slip->status === 'lost' || $this->finish($slip, 'lost');
             } elseif ($open->isEmpty() && $slip->legs->every(fn (Prediction $p) => $p->hit === true)) {
                 $this->finish($slip, 'won');
+            } elseif ($slip->status === 'lost') {
+                continue;
             } elseif ($open->isEmpty() || $open->contains(fn (Prediction $p) => $p->kickoff->lt(now()->subDays(Prediction::STALE_AFTER_DAYS)))) {
                 $slip->update(['status' => 'review']);
             }

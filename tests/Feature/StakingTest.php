@@ -213,6 +213,23 @@ class StakingTest extends TestCase
         $this->assertEquals(45000, app(Staking::class)->record(false)['bank']);
     }
 
+    public function test_a_lost_slip_is_paid_when_the_wrong_result_is_corrected(): void
+    {
+        $picks = $this->picks(3, 1.30);
+        $this->sync();
+        Carbon::setTestNow('2026-12-24 20:00:00');
+        $this->settle($picks);
+        $picks[0]->update(['hit' => false]);
+        $this->sync();
+        $this->assertSame('lost', $this->slips('banker_2')[0]->status);
+
+        $picks[0]->update(['hit' => true]);
+        $this->sync();
+        $slip = $this->slips('banker_2')[0];
+        $this->assertSame('won', $slip->status);
+        $this->assertEquals(round(5000 * $slip->combined_odds, 2), $slip->payout);
+    }
+
     public function test_a_void_or_missing_result_goes_to_the_owner(): void
     {
         $picks = $this->picks(3, 1.30);
